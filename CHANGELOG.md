@@ -1,0 +1,77 @@
+# Changelog
+
+A timeline of the work on loopedeggs.ca: the landing site, the server on the Raspberry Pi
+and eggOS, the incubator dashboard. Newest first.
+
+## 2026
+
+### October 30: slow connections
+- On a slow connection (below about 150 KB/s, or with Save-Data on) the hero keeps its
+  still image and the 3D model is never downloaded. The verdict is remembered for a week.
+- The 3D model is put together only while the hero is on screen and the page isn't
+  scrolling, so it no longer freezes the page mid-scroll when it arrives late.
+- Scripts and styles are brotli-compressed at build time and served precompressed:
+  about a fifth smaller than compressing on the fly.
+
+### October 26: phones
+- Phones skip the 3D scene's live shadows, which cuts the graphics work while
+  scrolling. The baked floor shadow keeps the look.
+
+### October 24: speed, second pass
+- The theme check moved inline (allowed by its hash in the CSP, which the build checks).
+- Fonts are cut down to the characters the site uses.
+- Smaller photo sizes for phones and the story page.
+- The 3D hero starts on the first scroll or tap (or four seconds after load) and is
+  assembled over several short tasks, so the page keeps answering taps.
+- Smooth wheel scrolling loads only on devices with a mouse.
+
+### October 20: speed, first pass
+- The 3D scene compiles its shaders before its first frame, instead of freezing the page.
+- The still image stays up until the 3D scene has drawn.
+- The pitch video is a link with a poster until it's played, instead of a YouTube embed
+  on every visit.
+
+### October 19: works without JavaScript
+- Every page is prerendered to HTML at build time (checked across 20 crawler and tool user
+  agents).
+- The contact form also works without JavaScript.
+- An "In the news" card with the press coverage.
+
+### October 18: search and AI visibility
+- Structured data for every page, plus llms.txt and llms-full.txt.
+
+### October 17: four pages and eggOS
+- The site is split into Home, Product, Story and Contact.
+- The incubator dashboard is now called eggOS.
+
+### October 13: security pass and 3D model
+- Dependency audit clean, compression, a tighter Content Security Policy,
+  Permissions-Policy and X-Frame-Options, and device tokens peppered at rest.
+- Reworked 3D model: a clear dome, soft shadows, and frames drawn only while it moves.
+
+### October 12: polish
+- Dark theme, print styles, an FAQ, a back-to-top button and campaign visit counts.
+- /api errors come back as JSON, and a resent contact message is stored only once.
+
+### October 11: "don't look vibe-coded"
+- Privacy policy and terms pages, a favicon set, and one scroll animation instead of many.
+- Clean /privacy and /terms addresses, www redirects to loopedeggs.ca, and hashed assets
+  cached for a year.
+- Mobile hero layout.
+
+### October 10: the React rebuild
+- The landing site was rebuilt in React (Vite and Tailwind) in a crisp Swiss/technical
+  style, with a scroll-driven 3D model of the incubator in the hero.
+- deploy.sh refuses to reset over local changes and builds the site before restarting.
+
+### June 30 to July 2: the hub
+- The server became the incubators' hub: device pairing, candling photo backup,
+  telemetry and remote commands.
+- Admin sign-in and data admin (now eggOS).
+- Real product photos, the team, the logo and the pitch video.
+
+### May 7 to 8: editorial redesign
+- An editorial agri-tech redesign; the Pi deploys the site as a git checkout.
+
+### April 26 to 28: first redesigns
+- A green farm theme, Instagram as the contact, and no em dashes.
