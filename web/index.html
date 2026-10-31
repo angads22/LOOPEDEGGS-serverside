@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LifeLoop: The egg incubator that candles itself</title>
+    <meta name="description" content="LifeLoop is an automated egg incubator for small farms. It candles, turns and sorts every egg inside a sealed chamber, so you hatch more chicks with less work." />
+    <link rel="canonical" href="https://loopedeggs.ca/" />
+    <meta property="og:site_name" content="LifeLoop" />
+    <meta property="og:locale" content="en_CA" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://loopedeggs.ca/" />
+    <meta property="og:title" content="LifeLoop: The egg incubator that candles itself" />
+    <meta property="og:description" content="An automated egg incubator for small farms. Computer vision candles every egg inside a sealed chamber for all 21 days." />
+    <meta property="og:image" content="https://loopedeggs.ca/img/og-lifeloop.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The LifeLoop automated egg incubator" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LifeLoop: The egg incubator that candles itself" />
+    <meta name="twitter:description" content="An automated egg incubator for small farms. Computer vision candles every egg inside a sealed chamber for all 21 days." />
+    <meta name="twitter:image" content="https://loopedeggs.ca/img/og-lifeloop.jpg" />
+    <meta name="theme-color" content="#0A130C" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <style>html { background: #0a130c; }</style>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://loopedeggs.ca/#organization",
+            "name": "LifeLoop",
+            "url": "https://loopedeggs.ca/",
+            "logo": "https://loopedeggs.ca/img/logo.png",
+            "description": "LifeLoop builds an automated egg incubator for small-scale farms that candles, turns and monitors every egg inside a sealed chamber.",
+            "slogan": "Set it. Forget it.",
+            "disambiguatingDescription": "An automated egg incubator startup founded by three students in Milton, Ontario.",
+            "award": "First place, AgRobotics Ontario Challenge 2026, the Ontario provincial final at the London Farm Show",
+            "founder": [
+              { "@type": "Person", "name": "Angad Sandha" },
+              { "@type": "Person", "name": "Aarnav Sehgal" },
+              { "@type": "Person", "name": "Graylon Wawrzyniak" }
+            ],
+            "address": { "@type": "PostalAddress", "addressLocality": "Milton", "addressRegion": "ON", "addressCountry": "CA" },
+            "sameAs": ["https://www.instagram.com/lifeloop_tech"],
+            "subjectOf": [
+              {
+                "@type": "NewsArticle",
+                "headline": "HDSB schools win top honours at inaugural AgRobotics Student Challenge",
+                "url": "https://www.hdsb.ca/news-spotlight-on-schools/posts/hdsb-schools-win-top-honours-at-inaugural-agrobotics-student-challenge/",
+                "datePublished": "2026-04-15",
+                "publisher": { "@type": "Organization", "name": "Halton District School Board" }
+              },
+              {
+                "@type": "NewsArticle",
+                "headline": "The next generation of farmers?",
+                "url": "https://www.ruralvoice.ca/the-next-generation-of-farmers",
+                "datePublished": "2026-04-13",
+                "author": { "@type": "Person", "name": "Mel Luymes" },
+                "publisher": { "@type": "Organization", "name": "Rural Voice" }
+              }
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://loopedeggs.ca/#website",
+            "url": "https://loopedeggs.ca/",
+            "name": "LifeLoop",
+            "alternateName": ["LifeLoop Incubator", "loopedeggs.ca"],
+            "inLanguage": "en",
+            "publisher": { "@id": "https://loopedeggs.ca/#organization" }
+          }
+        ]
+      }
+    </script>
+    <!-- the saved light/dark choice, applied before first paint. Inline, so it doesn't hold up the
+         page; server.js allows it by hash (npm run build checks: scripts/check-csp.mjs) -->
+    <script>try{if(localStorage.getItem("ll-theme")==="dark"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0A130C")}}catch(e){}</script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Without JavaScript the scroll story can't play, so don't pin the hero -->
+    <noscript><style>#top { height: auto !important; }</style></noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

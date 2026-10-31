@@ -1,0 +1,243 @@
+@import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource-variable/jetbrains-mono";
+/* Lenis's few rules (lib/smooth-scroll.ts) ride in this file rather than a second render-blocking stylesheet */
+@import "lenis/dist/lenis.css";
+
+/* The fonts again, cut down to the characters the site uses (scripts/subset-fonts.sh; keep
+   unicode-range in step with SITE_CHARS there): 43 KB instead of 86 KB on a first visit.
+   Defined after fontsource's faces, so browsers try these first and fetch fontsource's
+   full files only for a character outside this range. */
+@font-face {
+  font-family: "IBM Plex Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 700;
+  src: url("./assets/fonts/ibm-plex-sans-site.woff2") format("woff2-variations");
+  unicode-range: U+0000-007E, U+00A0, U+00A9, U+00B0, U+00B7, U+00D7, U+2013, U+2014, U+2018, U+2019, U+201C, U+201D, U+2022, U+2026, U+2212;
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("./assets/fonts/jetbrains-mono-site.woff2") format("woff2-variations");
+  unicode-range: U+0000-007E, U+00A0, U+00A9, U+00B0, U+00B7, U+00D7, U+2013, U+2014, U+2018, U+2019, U+201C, U+201D, U+2022, U+2026, U+2212;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   LifeLoop design tokens
+   Direction: UI/UX Pro Max "Minimalism & Swiss" (grid-based, hairlines, no
+   decorative shadows or gradients) with the LifeLoop brand palette: greens,
+   yolk gold, and a near-black forest "ink" for dark sections.
+   Every text pairing verified ≥ 4.5:1.
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --radius: 0.875rem;
+
+  --background: oklch(1 0 0);                      /* #FFFFFF */
+  --surface: oklch(0.971 0.004 134.8);             /* #F4F6F3 alt sections */
+  --foreground: oklch(0.204 0.024 149.5);          /* #0F1A11 */
+  --muted-foreground: oklch(0.482 0.025 143.1);    /* #566255 */
+  --border: oklch(0.923 0.009 134.9);              /* #E3E7E1 */
+  --ring: oklch(0.514 0.139 141.9);
+
+  --primary: oklch(0.514 0.139 141.9);             /* #2F7A28 */
+  --primary-hover: oklch(0.453 0.122 141.9);       /* #266620 */
+  --primary-foreground: oklch(1 0 0);
+  --leaf: oklch(0.619 0.149 140.5);                /* logo green #4E9B3F */
+  --leaf-bright: oklch(0.744 0.155 136.5);         /* #7CC25A, accents on ink */
+  --yolk: oklch(0.819 0.149 81.7);                 /* #F4B93E */
+  --yolk-hover: oklch(0.864 0.139 82.5);           /* #FFC95C */
+  --gold: oklch(0.504 0.107 70.7);                 /* #8A5806, yolk-family text */
+
+  --danger: #b3261e;                               /* form errors */
+  --brand: #2f7a28;                                /* waitlist panel: brand green in both themes */
+  --on-brand: #ffffff;
+
+  --ink: oklch(0.175 0.02 150.8);                  /* #0A130C dark sections */
+  --ink-2: oklch(0.216 0.026 149);                 /* #111D13 panels on ink */
+  --on-ink: oklch(0.967 0.006 137.8);              /* #F2F5F1 */
+  --ink-muted: oklch(0.742 0.027 139.8);           /* #A3B0A0 */
+}
+
+/* Dark theme (opt-in from the navbar toggle; remembered by /theme.js). Light sections
+   become deep green; the ink sections stay a shade darker so the rhythm survives.
+   Text pairings re-checked at 4.5:1 or better. Screen only: paper always gets the light design. */
+@media not print {
+  :root.dark {
+    color-scheme: dark;
+    --background: #0f1a11;
+    --surface: #132016;
+    --foreground: #e9efe7;
+    --muted-foreground: #a3b0a0;
+    --border: #233328;
+    --ring: #7cc25a;
+    --primary: #6db54f;                              /* lighter green: readable as text on dark */
+    --primary-hover: #7cc25a;
+    --primary-foreground: #0a130c;                   /* so buttons and the waitlist panel use dark text */
+    --gold: #e6b54a;
+    --danger: #ff8a80;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-leaf: var(--leaf);
+  --color-leaf-bright: var(--leaf-bright);
+  --color-yolk: var(--yolk);
+  --color-yolk-hover: var(--yolk-hover);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-on-ink: var(--on-ink);
+  --color-ink-muted: var(--ink-muted);
+
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+/* Side-by-side hero layout: desktops, and phones held sideways (wide but short) */
+@custom-variant side {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 32rem) {
+    @slot;
+  }
+}
+
+/* hero scroll cue */
+@keyframes cue {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(300%); }
+}
+
+/* The hero's still of the incubator (components/sections/Hero.tsx), sized the way the 3D
+   canvas frames the model (CameraRig in hero/IncubatorCanvas.tsx), so the scene takes over
+   from it without a jump. The still is the side-by-side canvas at 1092x1100. */
+.hero-poster-box { container-type: size; }
+.hero-poster {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  max-width: none;
+  height: auto;
+  width: 100%;
+  width: min(100cqw, 105cqh);
+}
+/* phones: the camera moves in until the incubator fills about three quarters of the
+   width, aiming a little low */
+@container (width < 640px) {
+  .hero-poster { width: min(135.1cqw, 156.7cqh); translate: -50% -51.5%; }
+}
+/* side by side: short screens back off so the lid clears the navbar */
+@media (min-width: 64rem), (orientation: landscape) and (max-height: 32rem) {
+  .hero-poster { width: min(100cqw, 105cqh, calc(112.9cqh - 72.3px)); translate: -50% -50%; }
+}
+
+/* page openers (components/openers): a photo develops in behind a scan line, text rises in */
+@keyframes develop {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes scanline {
+  0% { top: 0; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: clamp(1.25rem, 4.5vw, 2.5rem);
+}
+
+/* Small technical label: section indexes, captions, HUD readouts */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@layer base {
+  * { @apply border-border; }
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 1rem;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+  h1, h2, h3, h4 {
+    font-weight: 600;
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+  p { text-wrap: pretty; }
+  section[id] { scroll-margin-top: 4.5rem; }
+  ::selection { background: var(--yolk); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 4px; }
+  img { max-width: 100%; }
+  button:not(:disabled), [role="button"], select { cursor: pointer; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Print / Save as PDF: a clean document for investors and judges. Dark bands print as
+   plain paper, the 3D scene, video and floating controls are dropped, and the pinned
+   hero collapses to its headline. */
+@media print {
+  @page { margin: 16mm 14mm; }
+  html { scroll-behavior: auto; background: #fff !important; }
+  body { background: #fff !important; color: #0f1a11 !important; font-size: 11pt; }
+  header, .print\:hidden, canvas, iframe, video, [data-print="hide"] { display: none !important; }
+  #top { height: auto !important; background: #fff !important; }
+  #top > div { position: static !important; height: auto !important; display: block !important; }
+  #top [aria-hidden="true"] { display: none !important; }
+  #top .container-page { padding-top: 0 !important; padding-bottom: 8mm !important; }
+  .bg-ink, .bg-ink-2, .bg-primary, .bg-brand { background: #fff !important; }
+  .bg-ink *, .bg-ink-2 *, .bg-primary *, .bg-brand *, #top * { color: #0f1a11 !important; border-color: #cfd6cc !important; }
+  /* scroll effects leave inline opacity/transform behind; print everything at full strength */
+  #top *, .reveal-word, [data-day] { opacity: 1 !important; transform: none !important; }
+  #top * { animation: none !important; clip-path: none !important; }
+  section { padding-top: 10mm !important; padding-bottom: 10mm !important; break-inside: auto; }
+  figure, li, dl > div, details, [data-print="keep"] { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+  :is(p, li) > a[href^="http"]:not([href*="loopedeggs.ca"])::after { content: " (" attr(href) ")"; font-size: 0.8em; word-break: break-all; }
+  .print\:block { display: block !important; }
+}

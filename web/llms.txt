@@ -1,0 +1,39 @@
+# LifeLoop
+
+> LifeLoop is an automated egg incubator for small-scale farms, built by three founders in Milton, Ontario. It candles, turns and monitors every egg inside a sealed chamber using built-in computer vision, so farmers hatch more chicks with less work. LifeLoop V3 is in development and isn't for sale yet; anyone can join the waitlist.
+
+LifeLoop won first place at the Ontario AGrobotics provincial finals (the first AgRobotics Ontario Challenge, held at the London Farm Show in March 2026), was one of six provincial finalists chosen to present at the Western Fair District Agricultural Showcase, and has filed a provisional patent. Open Spaces Farms in Ontario is a community partner.
+
+## What LifeLoop does
+
+- Computer vision candling: built-in cameras check each egg's development on schedule, with zero chamber exposure
+- Automated dud removal: non-viable eggs are found and removed before rot can reach the healthy batch
+- Egg tracking: every egg is tracked individually through the cycle
+- Auto-turning at set intervals, and automatic management of the final lockdown phase
+- eggOS: the companion app and dashboard for monitoring incubators remotely
+- The chamber stays sealed for the whole 21-day chicken incubation cycle
+- Two promises: improve hatch rates and reduce labour
+
+## Pages
+
+- [Home](https://loopedeggs.ca/): the hero, the pitch video, photos from the finals, and the waitlist
+- [The product](https://loopedeggs.ca/product): the problem, how LifeLoop works, the eggOS dashboard, and the FAQ
+- [Our story](https://loopedeggs.ca/story): from a farm visit to first place in Ontario, and the team
+- [Get involved](https://loopedeggs.ca/contact): funding, advice, introductions, and the contact form
+- [Privacy Policy](https://loopedeggs.ca/privacy): what personal information the site collects and why
+- [Terms and Conditions](https://loopedeggs.ca/terms): terms for using the site
+
+## Coverage
+
+- [HDSB schools win top honours at inaugural AgRobotics Student Challenge](https://www.hdsb.ca/news-spotlight-on-schools/posts/hdsb-schools-win-top-honours-at-inaugural-agrobotics-student-challenge/): Halton District School Board, April 15, 2026
+- [The next generation of farmers?](https://www.ruralvoice.ca/the-next-generation-of-farmers): Rural Voice, April 13, 2026
+
+## Full text
+
+- [Every page in one file](https://loopedeggs.ca/llms-full.txt): the complete text of the site, regenerated on each build
+
+## Contact
+
+- [Join the waitlist](https://docs.google.com/forms/d/e/1FAIpQLSfjHguW3GLpB89chm0E68mNEhBCuJlG_zdCA1at3V-Jk8-hZQ/viewform)
+- [Contact form](https://loopedeggs.ca/contact#contact)
+- [Instagram @lifeloop_tech](https://www.instagram.com/lifeloop_tech)

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found · LifeLoop</title>
+    <meta name="description" content="This page doesn't exist. Head back to LifeLoop, the egg incubator that candles itself." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <script type="module" src="/src/legal.ts"></script>
+    <!-- the saved light/dark choice, applied before first paint. Inline, so it doesn't hold up the
+         page; server.js allows it by hash (npm run build checks: scripts/check-csp.mjs) -->
+    <script>try{if(localStorage.getItem("ll-theme")==="dark"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0A130C")}}catch(e){}</script>
+  </head>
+  <body class="flex min-h-svh flex-col">
+    <header class="border-b">
+      <div class="container-page flex h-16 items-center justify-between">
+        <a href="/" class="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
+          <svg width="20" height="20" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" class="stroke-leaf" stroke-width="2.2" stroke-dasharray="4 2" /></svg>
+          LifeLoop
+        </a>
+      </div>
+    </header>
+    <main class="container-page flex flex-1 flex-col justify-center py-20">
+      <span class="eyebrow block text-primary">Error 404</span>
+      <h1 class="mt-4 text-[clamp(2.4rem,5vw,3.6rem)]">Page not found</h1>
+      <p class="mt-4 max-w-md text-lg text-muted-foreground">The page you're looking for doesn't exist or has moved.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/" class="inline-flex min-h-11 items-center rounded-[10px] bg-primary px-5 py-2.5 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">Back to the homepage</a>
+        <a href="/#waitlist" class="inline-flex min-h-11 items-center rounded-[10px] border border-foreground/15 px-5 py-2.5 font-semibold transition-colors hover:bg-surface">Join the waitlist</a>
+      </div>
+    </main>
+    <footer class="border-t">
+      <div class="container-page flex flex-wrap items-center justify-between gap-3 py-6 text-sm text-muted-foreground">
+        <span>© 2026 LifeLoop · loopedeggs.ca</span>
+        <nav aria-label="Legal" class="flex gap-5">
+          <a href="/privacy" class="inline-flex min-h-11 items-center transition-colors hover:text-foreground">Privacy</a>
+          <a href="/terms" class="inline-flex min-h-11 items-center transition-colors hover:text-foreground">Terms</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

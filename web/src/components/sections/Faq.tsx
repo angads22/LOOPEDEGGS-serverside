@@ -1,0 +1,86 @@
+import { Plus } from "lucide-react"
+
+import { SectionHeader } from "@/components/SectionHeader"
+
+type Faq = { q: string; a: string; source?: { name: string; url: string } }
+
+// Answers restate what the rest of the page says. The two general incubation facts cite a
+// university extension publication; nothing here states a number LifeLoop has not published.
+const faqs: Faq[] = [
+  {
+    q: "Do I ever have to open the incubator?",
+    a: "No. Candling, turning, dud removal and monitoring all happen inside the sealed chamber. The first time you open it is hatch day.",
+  },
+  {
+    q: "How does LifeLoop check each egg?",
+    a: "A built-in camera candles every egg on schedule, and computer vision follows each embryo's development, all without opening the chamber.",
+  },
+  {
+    q: "What is candling?",
+    a: "Candling means shining a bright light through the shell to see what is inside: the web of blood vessels in a growing embryo, movement later in the cycle, or nothing at all in an egg that never started. Done by hand, it means lifting every egg out of the incubator. LifeLoop does it with a camera inside the sealed chamber.",
+  },
+  {
+    q: "What happens to eggs that stop developing?",
+    a: "LifeLoop flags non-viable eggs and removes them automatically, before rot can reach the healthy batch.",
+  },
+  {
+    q: "How long does it take to hatch chicken eggs?",
+    a: "About 21 days. Poultry extension guidance is to hold a forced-air incubator near 37.8 °C (100 °F), keep humidity around 58 to 60 percent for the first 18 days and raise it for the last three, turn the eggs at least three times a day until day 18, and candle at about day 7 and again around day 14 to pull eggs that have stopped developing. LifeLoop handles the temperature, humidity, turning and candling automatically, with the chamber shut.",
+    source: {
+      name: "Mississippi State University Extension, Hatching Quality Chicks (P1182)",
+      url: "https://extension.msstate.edu/publications/hatching-quality-chicks",
+    },
+  },
+  {
+    q: "Can I check on my eggs from my phone?",
+    a: "Yes. eggOS, the LifeLoop dashboard and companion app, shows every incubator's temperature, humidity and progress, with real-time updates and alerts.",
+  },
+  {
+    q: "When can I get one?",
+    a: "LifeLoop V3 is in active development. Join the waitlist for first access, launch pricing and build updates. No spam, no obligation.",
+  },
+  {
+    q: "Who's building LifeLoop?",
+    a: "Three founders from Milton, Ontario: Angad Sandha, Aarnav Sehgal and Graylon Wawrzyniak. LifeLoop won first place at the Ontario AGrobotics provincial finals.",
+  },
+]
+
+const answerText = (f: Faq) => (f.source ? `${f.a} Source: ${f.source.name}, ${f.source.url}` : f.a)
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: answerText(f) } })),
+}
+
+export function Faq() {
+  return (
+    <section id="faq" className="border-t py-16 sm:py-24 lg:py-32">
+      <div className="container-page">
+        <SectionHeader index="05" label="FAQ" title="Questions, answered" />
+        <div className="mt-10 border-t sm:mt-14 lg:ml-[calc(5/12*100%)]">
+          {faqs.map((f) => (
+            <details key={f.q} className="group border-b">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-lg font-semibold tracking-tight marker:hidden [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <Plus className="h-5 w-5 shrink-0 text-primary transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+              </summary>
+              <div className="max-w-2xl pb-6 text-muted-foreground">
+                <p>{f.a}</p>
+                {f.source && (
+                  <p className="mt-3 text-sm">
+                    Source:{" "}
+                    <a href={f.source.url} className="text-primary underline underline-offset-2" target="_blank" rel="noopener noreferrer">
+                      {f.source.name}
+                    </a>
+                  </p>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+    </section>
+  )
+}
