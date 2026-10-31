@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>eggOS · Admin</title>
+  <link rel="stylesheet" href="/css/hub.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◐</span>
+      <span>eggOS</span>
+      <span class="tag">admin</span>
+    </div>
+    <nav class="tabs" id="tabs" hidden>
+      <button class="tab active" type="button" data-tab="overview">Overview</button>
+      <button class="tab" type="button" data-tab="devices">Devices</button>
+      <button class="tab" type="button" data-tab="contacts">Contacts</button>
+    </nav>
+    <div class="topbar-right">
+      <span id="identity" class="muted"></span>
+      <span id="ws-badge" class="badge badge-off">ws: offline</span>
+      <button id="lock-btn" class="btn btn-ghost" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <!-- Login gate (session cookie; nothing sensitive is stored in the browser) -->
+  <dialog id="gate">
+    <form id="gate-form" method="dialog">
+      <h2>Admin sign in</h2>
+      <p class="muted">Enter the eggOS admin password. A secure session cookie is set; no token is stored in this browser.</p>
+      <div class="pw-row">
+        <input id="admin-password" type="password" autocomplete="current-password" placeholder="admin password" />
+        <button id="pw-toggle" class="btn btn-ghost btn-sm" type="button" aria-controls="admin-password" aria-pressed="false">Show</button>
+      </div>
+      <p id="gate-error" class="error" hidden>Invalid credentials.</p>
+      <div class="gate-actions">
+        <button id="gate-connect" class="btn btn-primary" type="submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- One-time device token, with a copy button (shown after pairing or rotating) -->
+  <dialog id="token-dialog" class="modal">
+    <form method="dialog" class="modal-body">
+      <h2 id="token-title">Device paired</h2>
+      <p class="muted">Copy this token into the device now. It's shown only once.</p>
+      <div class="pw-row">
+        <input id="token-value" class="mono" type="text" readonly spellcheck="false" aria-label="Device token" />
+        <button id="token-copy" class="btn btn-ghost" type="button">Copy</button>
+      </div>
+      <p id="token-copied" class="muted" aria-live="polite"></p>
+      <div class="modal-actions"><button class="btn btn-primary" value="done">Done</button></div>
+    </form>
+  </dialog>
+
+  <!-- Revoking a device: an explicit choice, and Cancel really cancels -->
+  <dialog id="revoke-dialog" class="modal">
+    <form method="dialog" class="modal-body">
+      <h2>Revoke this device?</h2>
+      <p class="muted">It's disconnected right away and can't reconnect with its current token.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
+        <button class="btn btn-danger" value="revoke">Revoke</button>
+        <button class="btn btn-danger" value="purge">Revoke and delete its photos and telemetry</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ── Overview tab ─────────────────────────────────────────────────────── -->
+  <main class="single tab-panel" id="tab-overview" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Overview</h2>
+        <button id="ov-refresh" class="btn btn-ghost" type="button">Refresh</button>
+      </div>
+      <div class="tiles ov-tiles">
+        <div class="tile"><span class="tile-label">Devices</span><span id="ov-devices" class="tile-val">—</span></div>
+        <div class="tile"><span class="tile-label">Contacts</span><span id="ov-contacts" class="tile-val">—</span></div>
+        <div class="tile"><span class="tile-label">Photos</span><span id="ov-photos" class="tile-val">—</span></div>
+        <div class="tile"><span class="tile-label">Photo bytes</span><span id="ov-photo-bytes" class="tile-val">—</span></div>
+        <div class="tile"><span class="tile-label">Telemetry lines</span><span id="ov-tele" class="tile-val">—</span></div>
+        <div class="tile"><span class="tile-label">Disk free</span><span id="ov-disk" class="tile-val">—</span></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Campaign visits</h2>
+        <span class="muted">Page views from links tagged with utm_source</span>
+      </div>
+      <div class="ct-table-wrap">
+        <table class="ct-table">
+          <thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th>Visits</th><th>Last visit</th></tr></thead>
+          <tbody id="ov-campaigns"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── Devices tab ──────────────────────────────────────────────────────── -->
+  <main class="layout tab-panel" id="tab-devices" hidden>
+    <aside class="panel devices-panel">
+      <div class="panel-head">
+        <h2>Devices</h2>
+        <button id="refresh-btn" class="btn btn-ghost" type="button">Refresh</button>
+      </div>
+      <button id="pair-btn" class="btn btn-primary btn-block" type="button">+ Pair new device</button>
+      <ul id="device-list" class="device-list"></ul>
+    </aside>
+
+    <section class="panel detail-panel">
+      <div id="detail-empty" class="empty">Select a device.</div>
+
+      <div id="detail" hidden>
+        <div class="detail-head">
+          <div>
+            <h2 id="d-name">—</h2>
+            <p class="muted"><span id="d-id"></span> · <span id="d-location"></span></p>
+          </div>
+          <div class="detail-status">
+            <span id="d-status" class="badge">offline</span>
+            <button id="d-rotate" class="btn btn-ghost" type="button">Rotate token</button>
+            <button id="d-delete" class="btn btn-danger" type="button">Revoke</button>
+          </div>
+        </div>
+
+        <!-- Rename / edit -->
+        <div class="card">
+          <h3>Edit device</h3>
+          <div class="row">
+            <label>Name <input id="e-name" type="text" maxlength="100" /></label>
+            <label>Location <input id="e-location" type="text" maxlength="100" /></label>
+            <button id="e-save" class="btn btn-primary" type="button">Save</button>
+            <span id="e-msg" class="muted"></span>
+          </div>
+        </div>
+
+        <!-- Live telemetry -->
+        <div class="tiles">
+          <div class="tile"><span class="tile-label">Temp °C</span><span id="t-temp" class="tile-val">—</span></div>
+          <div class="tile"><span class="tile-label">Humidity %</span><span id="t-hum" class="tile-val">—</span></div>
+          <div class="tile"><span class="tile-label">Eggs</span><span id="t-eggs" class="tile-val">—</span></div>
+          <div class="tile"><span class="tile-label">Day</span><span id="t-day" class="tile-val">—</span></div>
+          <div class="tile"><span class="tile-label">Phase</span><span id="t-phase" class="tile-val">—</span></div>
+          <div class="tile"><span class="tile-label">Updated</span><span id="t-ts" class="tile-val">—</span></div>
+        </div>
+
+        <!-- Commands -->
+        <div class="card">
+          <h3>Controls</h3>
+          <div class="cmd-grid">
+            <div class="cmd">
+              <h4>Set targets</h4>
+              <label>Temp °C <input id="c-temp" type="number" step="0.1" min="20" max="40" /></label>
+              <label>Humidity % <input id="c-hum" type="number" step="1" min="0" max="100" /></label>
+              <button id="c-set-targets" class="btn btn-primary" type="button">Apply</button>
+            </div>
+            <div class="cmd">
+              <h4>Cycle</h4>
+              <label>Start day <input id="c-day" type="number" step="1" min="0" value="0" /></label>
+              <label>Profile
+                <select id="c-profile">
+                  <option value="chicken">chicken</option>
+                  <option value="quail">quail</option>
+                  <option value="duck">duck</option>
+                  <option value="custom">custom</option>
+                </select>
+              </label>
+              <div class="row">
+                <button id="c-start" class="btn btn-primary" type="button">Start</button>
+                <button id="c-stop" class="btn btn-ghost" type="button">Stop</button>
+              </div>
+            </div>
+            <div class="cmd">
+              <h4>Capture</h4>
+              <label>Egg id <input id="c-eggid" type="number" step="1" min="1" placeholder="(all)" /></label>
+              <label class="check"><input id="c-all" type="checkbox" /> All eggs</label>
+              <label class="check"><input id="c-upload" type="checkbox" checked /> Upload</label>
+              <button id="c-capture" class="btn btn-primary" type="button">Capture now</button>
+            </div>
+            <div class="cmd">
+              <h4>Identify</h4>
+              <label>Seconds <input id="c-idsecs" type="number" step="1" min="1" max="60" value="5" /></label>
+              <button id="c-identify" class="btn btn-primary" type="button">Blink / chirp</button>
+            </div>
+          </div>
+          <p id="cmd-result" class="cmd-result" aria-live="polite"></p>
+        </div>
+
+        <!-- Photo backup -->
+        <div class="card">
+          <h3>Photo backup</h3>
+          <div class="row">
+            <label class="switch"><input id="pb-enabled" type="checkbox" /> <span>Enabled</span></label>
+            <label>Interval (sec) <input id="pb-interval" type="number" step="60" min="60" max="86400" value="3600" /></label>
+            <button id="pb-save" class="btn btn-primary" type="button">Save</button>
+            <span id="pb-synced" class="muted"></span>
+          </div>
+        </div>
+
+        <!-- Candling gallery -->
+        <div class="card">
+          <div class="panel-head">
+            <h3>Candling</h3>
+            <div class="row">
+              <label>Egg
+                <select id="egg-select"><option value="">— roster —</option></select>
+              </label>
+              <button id="egg-refresh" class="btn btn-ghost" type="button">Reload</button>
+              <button id="tele-clear" class="btn btn-danger" type="button">Clear telemetry</button>
+            </div>
+          </div>
+          <div id="egg-roster" class="roster"></div>
+          <div id="timeline" class="timeline"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── Contacts tab ─────────────────────────────────────────────────────── -->
+  <main class="single tab-panel" id="tab-contacts" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Contacts</h2>
+        <div class="row">
+          <input id="ct-search" type="text" placeholder="search name / email / subject / message" />
+          <button id="ct-search-btn" class="btn btn-ghost" type="button">Search</button>
+          <button id="ct-csv" class="btn btn-ghost" type="button">Export CSV</button>
+        </div>
+      </div>
+      <div class="ct-table-wrap">
+        <table class="ct-table">
+          <thead>
+            <tr><th>When</th><th>Name</th><th>Email</th><th>Subject</th><th></th></tr>
+          </thead>
+          <tbody id="ct-body"></tbody>
+        </table>
+      </div>
+      <div class="row ct-pager">
+        <button id="ct-prev" class="btn btn-ghost" type="button">Prev</button>
+        <span id="ct-pageinfo" class="muted">—</span>
+        <button id="ct-next" class="btn btn-ghost" type="button">Next</button>
+      </div>
+      <div id="ct-view" class="card" hidden>
+        <div class="panel-head">
+          <h3 id="ct-v-subject">—</h3>
+          <button id="ct-v-close" class="btn btn-ghost" type="button">Close</button>
+        </div>
+        <p class="muted"><span id="ct-v-name"></span> &lt;<span id="ct-v-email"></span>&gt; · <span id="ct-v-when"></span> · <span id="ct-v-ip"></span></p>
+        <pre id="ct-v-message" class="ct-message"></pre>
+        <div class="row">
+          <button id="ct-v-delete" class="btn btn-danger" type="button">Delete</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/hub.js" defer></script>
+</body>
+</html>
