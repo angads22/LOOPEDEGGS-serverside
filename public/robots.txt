@@ -1,0 +1,9 @@
+# loopedeggs.ca
+# Search engines and AI assistants are welcome to read the public site.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /hub.html
+Disallow: /hub
+
+Sitemap: https://loopedeggs.ca/sitemap.xml

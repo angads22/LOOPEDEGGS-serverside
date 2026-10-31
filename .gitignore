@@ -1,5 +1,29 @@
 node_modules/
-data/contacts.json
-.env
+data/*
+!data/.gitkeep
+.env*
+!.env.example
+*.pem
+*.key
 *.log
 .DS_Store
+
+# Built from web/ by `npm run build` (deploy.sh runs it); edit the sources in web/
+public/assets/
+public/index.html
+public/product.html
+public/story.html
+public/contact.html
+public/404.html
+public/privacy.html
+public/terms.html
+public/llms.txt
+public/llms-full.txt
+public/sitemap.xml
+web/.ssr/
+
+# Hero animation frames from web/scripts/make-hero-sequence.sh (large; the feature is off)
+public/seq/
+
+# Local copy of the old landing page, kept outside git
+backup/
