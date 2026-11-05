@@ -45,11 +45,11 @@ export function meshFloorTextures({ eggs, egg, spokes, hub }: { eggs: [number, n
       const hy = y + bar / 2
       // the hole: the white tray bed showing through below, in the lattice's shade, its
       // far wall lit and its near wall in shadow
-      ctx.fillStyle = "#C3C8C2"
+      ctx.fillStyle = "#A8AEA8"
       ctx.fillRect(hx, hy, hole, hole)
-      ctx.fillStyle = "#DADFD9"
+      ctx.fillStyle = "#C8CEC7"
       ctx.fillRect(hx, hy, hole, 6)
-      ctx.fillStyle = "#9CA29C"
+      ctx.fillStyle = "#858B85"
       ctx.fillRect(hx, hy + hole - 4, hole, 4)
       height.ctx.fillStyle = "rgb(150,150,150)"
       height.ctx.fillRect(hx - 1, hy - 1, hole + 2, hole + 2)
@@ -85,16 +85,20 @@ export function meshFloorTextures({ eggs, egg, spokes, hub }: { eggs: [number, n
     ctx.stroke()
   }
   ctx.globalAlpha = 1
+  // the eggs lie along the ring, so their shade is an ellipse along the tangent
   for (const [x, z] of eggs) {
-    const cx = R + x * R
-    const cy = R + z * R
-    const r = egg * R * 1.45
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
-    g.addColorStop(0, "rgba(0,0,0,0.5)")
-    g.addColorStop(0.45, "rgba(0,0,0,0.22)")
+    const r = egg * R * 1.3
+    ctx.save()
+    ctx.translate(R + x * R, R + z * R)
+    ctx.rotate(Math.atan2(z, x) + Math.PI / 2)
+    ctx.scale(1.55, 1)
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
+    g.addColorStop(0, "rgba(0,0,0,0.6)")
+    g.addColorStop(0.45, "rgba(0,0,0,0.26)")
     g.addColorStop(1, "rgba(0,0,0,0)")
     ctx.fillStyle = g
-    ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+    ctx.fillRect(-r, -r, r * 2, r * 2)
+    ctx.restore()
   }
   return { map: finish(c), bump: finish(height.c, false) }
 }

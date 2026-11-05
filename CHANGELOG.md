@@ -15,9 +15,17 @@ and eggOS, the incubator dashboard. Newest first.
 - The shape follows the prototype more closely: the tray sits down inside the base, the
   lid has a raised rim around a recessed label, the port box has rounded corners, every
   edge is filleted, and the eggs are the size of real eggs on the tray.
-- Lit like a product photo: a studio of soft lightboxes for the reflections, blurred
-  shadows, and the shading parts leave on each other (at the tray's wall, under the
-  spokes and under each egg) painted in, so phones get it without live shadows.
+- Lit like a product photo: a near-black studio with one hard bright window and soft
+  lightboxes for the reflections, blurred shadows, a neutral fill so shadows go grey
+  rather than pure green, and the shading parts leave on each other (at the tray's
+  wall, under the spokes and under each egg) painted in, so phones get it without live
+  shadows.
+- After three independent critiques against the prototype photo: the dome is clear
+  acrylic with no tint, ending in a short collar with dark vent slots under the lid; the
+  green is the prototype's cooler green on base and lid alike; the eggs lie on their
+  sides between the spokes; the dud port is an open two-cell bin; the candling glow
+  comes through the shell's mottling; and under the headline the incubator only turns
+  a few degrees instead of swaying and bobbing.
 
 ### October 30: slow connections
 - On a slow connection (below about 150 KB/s, or with Save-Data on) the hero keeps its
