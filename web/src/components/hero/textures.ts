@@ -19,57 +19,118 @@ function finish(c: HTMLCanvasElement, color = true) {
   return tex
 }
 
-/** White perforated egg floor (square mesh), as in the prototype. */
+/** White perforated egg floor: a grid of square holes in matte white plastic, as in the
+ *  prototype. Each hole is a shaded recess with a lit lip on one side and a darker one
+ *  on the other (painted, not cut: the tray's inside is right underneath, so real holes
+ *  would show the same thing and cost a second draw of the whole disc). */
 export function meshFloorTexture() {
-  const { c, ctx } = canvas(1024, 1024)
-  ctx.fillStyle = "#E7EAE5"
-  ctx.fillRect(0, 0, 1024, 1024)
-  ctx.fillStyle = "#A9B0A8"
+  const S = 1024
+  const { c, ctx } = canvas(S, S)
+  ctx.fillStyle = "#EDEFE9"
+  ctx.fillRect(0, 0, S, S)
   const step = 22
-  for (let y = 0; y < 1024; y += step) for (let x = 0; x < 1024; x += step) ctx.fillRect(x + 4, y + 4, 14, 14)
+  for (let y = 0; y < S; y += step) {
+    for (let x = 0; x < S; x += step) {
+      ctx.fillStyle = "#C4CAC2"
+      ctx.fillRect(x + 5, y + 5, 13, 13)
+      ctx.fillStyle = "#F8F9F5"
+      ctx.fillRect(x + 4, y + 4, 13, 13)
+      ctx.fillStyle = "#878D87"
+      ctx.fillRect(x + 6, y + 6, 11, 11)
+      ctx.fillStyle = "#6F756F"
+      ctx.fillRect(x + 6, y + 6, 11, 3)
+    }
+  }
   return finish(c)
 }
 
-/** Navy control panel with yellow trim, LCD, four buttons and printed instructions. */
-export function panelTexture(reading = "37.5", sub = "55%  D07") {
+/** Uneven grain for a roughness map: the flow marks and faint scuffs of a moulded plastic
+ *  shell, so its highlights aren't perfectly even (grey level scales the roughness).
+ *  Blotches are drawn at the wrapped offsets too, so the texture tiles without seams. */
+export function grainTexture() {
+  const S = 256
+  const { c, ctx } = canvas(S, S)
+  ctx.fillStyle = "rgb(205,205,205)"
+  ctx.fillRect(0, 0, S, S)
+  let seed = 3
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 40; i++) {
+    const x = rnd() * S
+    const y = rnd() * S
+    const r = 20 + rnd() * 60
+    const v = rnd() < 0.5 ? 165 : 238
+    for (const dx of [-S, 0, S]) {
+      for (const dy of [-S, 0, S]) {
+        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r)
+        g.addColorStop(0, `rgba(${v},${v},${v},0.5)`)
+        g.addColorStop(1, `rgba(${v},${v},${v},0)`)
+        ctx.fillStyle = g
+        ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2)
+      }
+    }
+  }
+  const img = ctx.getImageData(0, 0, S, S)
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.max(0, Math.min(255, img.data[i] + (rnd() - 0.5) * 26))
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+  }
+  ctx.putImageData(img, 0, 0)
+  const tex = finish(c, false)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.repeat.set(6, 3)
+  return tex
+}
+
+/** The control panel: a navy printed label with yellow trim, LCD, four buttons and
+ *  printed instructions. Drawn three times, in layers the material reads differently:
+ *  "color" is the print, "finish" a roughness map (glossy laminate, glass over the LCD)
+ *  and "glow" an emissive map (the LCD's backlight). */
+type PanelLayer = "color" | "finish" | "glow"
+function drawPanel(ctx: CanvasRenderingContext2D, layer: PanelLayer, reading: string, sub: string) {
   const W = 1024
   const H = 600
-  const { c, ctx } = canvas(W, H)
   ctx.clearRect(0, 0, W, H)
-  ctx.fillStyle = "#F2C21A"
+  // the laminated label (roughness: 70/255 ≈ 0.27); nothing glows but the LCD
+  ctx.fillStyle = layer === "color" ? "#F2C21A" : layer === "finish" ? "rgb(70,70,70)" : "#000000"
   ctx.beginPath()
   ctx.roundRect(0, 0, W, H, 230)
   ctx.fill()
-  ctx.fillStyle = "#1D2D74"
-  ctx.beginPath()
-  ctx.roundRect(14, 14, W - 28, H - 28, 216)
-  ctx.fill()
+  if (layer !== "glow") {
+    ctx.fillStyle = layer === "color" ? "#1D2D74" : "rgb(78,78,78)"
+    ctx.beginPath()
+    ctx.roundRect(14, 14, W - 28, H - 28, 216)
+    ctx.fill()
+  }
 
-  // LCD
-  ctx.fillStyle = "#BFD6E6"
+  // LCD: a glass window (roughness 0.1) with a pale blue backlight
+  ctx.fillStyle = layer === "color" ? "#BFD6E6" : layer === "finish" ? "rgb(26,26,26)" : "#86AFCB"
   ctx.beginPath()
   ctx.roundRect(372, 92, 280, 124, 12)
   ctx.fill()
-  ctx.fillStyle = "#13233A"
-  ctx.font = "bold 70px monospace"
-  ctx.fillText(reading, 392, 178)
-  ctx.font = "bold 30px monospace"
-  ctx.fillText("°C", 572, 140)
-  ctx.font = "bold 26px monospace"
-  ctx.fillText(sub, 392, 206)
+  if (layer !== "finish") {
+    ctx.fillStyle = layer === "color" ? "#13233A" : "#1A2A3A"
+    ctx.font = "bold 70px monospace"
+    ctx.fillText(reading, 392, 178)
+    ctx.font = "bold 30px monospace"
+    ctx.fillText("°C", 572, 140)
+    ctx.font = "bold 26px monospace"
+    ctx.fillText(sub, 392, 206)
+  }
+  if (layer === "glow") return
 
-  // four round buttons
+  // four round rubber buttons (roughness 0.5)
   const glyphs = ["power", "gear", "plus", "minus"]
   glyphs.forEach((g, i) => {
     const cx = 402 + i * 74
     const cy = 282
-    ctx.fillStyle = "#2B3F9E"
-    ctx.strokeStyle = "#E8EEF8"
+    ctx.fillStyle = layer === "color" ? "#2B3F9E" : "rgb(128,128,128)"
+    ctx.strokeStyle = layer === "color" ? "#E8EEF8" : "rgb(128,128,128)"
     ctx.lineWidth = 4
     ctx.beginPath()
     ctx.arc(cx, cy, 26, 0, Math.PI * 2)
     ctx.fill()
     ctx.stroke()
+    if (layer !== "color") return
     ctx.strokeStyle = "#FFFFFF"
     ctx.lineWidth = 4
     ctx.beginPath()
@@ -89,6 +150,7 @@ export function panelTexture(reading = "37.5", sub = "55%  D07") {
     }
     ctx.stroke()
   })
+  if (layer !== "color") return
 
   // printed instruction lines (two columns), like the real panel
   ctx.fillStyle = "rgba(255,255,255,0.82)"
@@ -103,7 +165,12 @@ export function panelTexture(reading = "37.5", sub = "55%  D07") {
       ctx.fillRect(x0, y + 16, 120 + ((r * 2 + ci) % 3) * 30, 7)
     }
   })
-  return finish(c)
+}
+
+export function panelTexture(reading = "37.5", sub = "55%  D07", layer: PanelLayer = "color") {
+  const { c, ctx } = canvas(1024, 600)
+  drawPanel(ctx, layer, reading, sub)
+  return finish(c, layer !== "finish")
 }
 
 /** Eggshell: warm off-white with soft mottling and fine brown speckles, like a real

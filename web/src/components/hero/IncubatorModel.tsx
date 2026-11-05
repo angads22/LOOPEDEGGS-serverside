@@ -7,17 +7,23 @@ import type { MotionValue } from "motion/react"
 import { cn } from "@/lib/utils"
 import { nextTask } from "./env"
 import { DUD_INDEX, EGG_COUNT, T, clamp01, lerp, liftOf, smoothstep, type Stage } from "./timeline"
-import { eggShellTexture, haloTexture, layerLinesTexture, meshFloorTexture, panelTexture } from "./textures"
+import { eggShellTexture, grainTexture, haloTexture, layerLinesTexture, meshFloorTexture, panelTexture } from "./textures"
 
 /*
   A procedural model of the LifeLoop prototype: green cylindrical base with a
   front port box, wide clear dome over a white mesh floor with dark spokes, and
   a green lid carrying the navy control panel and yellow cap. Proportions are
   taken from the prototype photo (units ≈ base radius).
+
+  Each part is given the finish it has on the real thing, so they read as different
+  materials: the shell and lid are glossy moulded plastic with slightly uneven
+  highlights, the dud-removal port is a matte 3D print with layer lines, the dome is
+  clear acrylic with a ring of vent slots, the tray is matte white perforated plastic,
+  the spokes are black plastic, the panel a laminated label
+  with a backlit LCD, the camera an anodised metal module, and the foot ring rubber.
 */
 
-const GREEN = "#2A7D27"
-const GREEN_DARK = "#1F611D"
+const GREEN = "#2D852B"
 const DARK = "#1F2523"
 const BASE_H = 0.8
 const FLOOR_Y = BASE_H + 0.004
@@ -91,6 +97,44 @@ function domeGeometry() {
   )
 }
 
+/** The ring of vent slots around the top of the dome: 56 slats standing on the dome's
+ *  shoulder, leaning in with it, as one geometry. Single-sided, so the far half of the
+ *  ring doesn't show through the dome over the tray. */
+function ventSlatsGeometry() {
+  const n = 56
+  const w = 0.011
+  const h = 0.078
+  const r = 0.9
+  const y0 = 0.49
+  // the shoulder's profile runs from r 0.965 at y 0.445 to 0.86 at 0.535
+  const tilt = Math.atan2(0.105, 0.09)
+  const pos: number[] = []
+  const nor: number[] = []
+  const idx: number[] = []
+  const corners = [
+    [-w / 2, -h / 2],
+    [w / 2, -h / 2],
+    [w / 2, h / 2],
+    [-w / 2, h / 2],
+  ]
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2
+    for (const [x, y] of corners) {
+      const py = y * Math.cos(tilt) + y0
+      const pz = -y * Math.sin(tilt) + r
+      pos.push(x * Math.cos(a) + pz * Math.sin(a), py, -x * Math.sin(a) + pz * Math.cos(a))
+      nor.push(Math.cos(tilt) * Math.sin(a), Math.sin(tilt), Math.cos(tilt) * Math.cos(a))
+    }
+    const b = i * 4
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3))
+  geo.setIndex(idx)
+  return geo
+}
+
 function makeGeometry() {
   const geo = {
     egg: eggGeometry(),
@@ -98,6 +142,9 @@ function makeGeometry() {
     base: roundedCylinderGeometry(1, BASE_H, 0.035),
     lid: roundedCylinderGeometry(0.735, 0.08, 0.012),
     cap: roundedCylinderGeometry(0.085, 0.07, 0.008, 48),
+    vents: ventSlatsGeometry(),
+    // the acrylic flange the dome stands on
+    flange: new THREE.RingGeometry(1.0, 1.115, 128),
     beam: new THREE.ConeGeometry(0.15, 1, 40, 1, true).translate(0, -0.5, 0),
     halo: new THREE.PlaneGeometry(0.7, 0.7),
   }
@@ -108,38 +155,73 @@ function makeGeometry() {
 
 function makeTextures() {
   const layers = layerLinesTexture()
-  layers.repeat.set(1, 11) // the base's side is about a quarter of its profile
-  return { floor: meshFloorTexture(), panel: panelTexture(), halo: haloTexture(), layers, shell: eggShellTexture() }
+  layers.repeat.set(1, 2) // the port box: one face per repeat
+  return {
+    floor: meshFloorTexture(),
+    panel: panelTexture(),
+    panelFinish: panelTexture(undefined, undefined, "finish"),
+    panelGlow: panelTexture(undefined, undefined, "glow"),
+    halo: haloTexture(),
+    layers,
+    shell: eggShellTexture(),
+    grain: grainTexture(),
+  }
 }
 
 function makeMaterials(tex: ReturnType<typeof makeTextures>) {
+  // glossy injection-moulded plastic: a clear coat over a colour whose highlights
+  // wander a little with the grain map, as on a real shell
+  const moulded = (color: string, extra: THREE.MeshPhysicalMaterialParameters = {}) =>
+    new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, roughnessMap: tex.grain, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.9, ...extra })
   return {
-    // 3D-printed PLA: matte, with fine layer lines
-    green: new THREE.MeshStandardMaterial({ color: GREEN, roughness: 0.58, bumpMap: tex.layers, bumpScale: 0.7, envMapIntensity: 0.8 }),
-    greenPlain: new THREE.MeshStandardMaterial({ color: GREEN, roughness: 0.6, envMapIntensity: 0.8 }),
-    lid: new THREE.MeshStandardMaterial({ color: "#256F24", roughness: 0.62, envMapIntensity: 0.7 }),
-    greenDark: new THREE.MeshStandardMaterial({ color: GREEN_DARK, roughness: 0.6 }),
-    dark: new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.55 }),
-    floor: new THREE.MeshStandardMaterial({ map: tex.floor, roughness: 0.85 }),
-    panel: new THREE.MeshStandardMaterial({ map: tex.panel, roughness: 0.35, transparent: true, alphaTest: 0.5 }),
-    yolk: new THREE.MeshStandardMaterial({ color: "#F2C21A", roughness: 0.45 }),
+    shell: moulded(GREEN),
+    lid: moulded("#287A26"),
+    // the dud-removal port, LifeLoop's own part: matte 3D-printed PLA with layer lines
+    print: new THREE.MeshStandardMaterial({ color: "#2F8A2D", roughness: 0.72, bumpMap: tex.layers, bumpScale: 0.9, envMapIntensity: 0.55 }),
+    // black plastic: spokes, hub, cells, the knob's cap
+    dark: new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.4 }),
+    // the rubber foot ring under the base
+    rubber: new THREE.MeshStandardMaterial({ color: "#1A1D1B", roughness: 0.92, envMapIntensity: 0.3 }),
+    // matte white perforated tray
+    floor: new THREE.MeshStandardMaterial({ map: tex.floor, color: "#F3F4EF", roughness: 0.9, envMapIntensity: 0.5 }),
+    // laminated label: glossy, glass over the LCD (the finish map), and the LCD's backlight
+    // (transparent: it's never behind the dome, so three.js needn't compile it a second
+    // time for the dome's refraction pass)
+    panel: new THREE.MeshPhysicalMaterial({
+      map: tex.panel,
+      alphaTest: 0.5,
+      transparent: true,
+      roughness: 1,
+      roughnessMap: tex.panelFinish,
+      emissive: "#FFFFFF",
+      emissiveMap: tex.panelGlow,
+      emissiveIntensity: 0.45,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.12,
+    }),
+    yolk: moulded("#F2C21A", { roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
     // clear acrylic: refracts what's behind it, reflects the studio panels, and keeps a
     // faint haze (the un-transmitted 8%) so its shape reads against the dark page
     glass: new THREE.MeshPhysicalMaterial({
-      color: "#E4EEE4",
+      color: "#EAF2EA",
       metalness: 0,
-      roughness: 0.03,
+      roughness: 0.02,
       transmission: 0.92,
-      thickness: 0.06,
+      thickness: 0.08,
       ior: 1.49,
       clearcoat: 0.5,
       clearcoatRoughness: 0.04,
-      specularIntensity: 0.8,
+      specularIntensity: 0.9,
       envMapIntensity: 1.0,
     }),
-    housing: new THREE.MeshStandardMaterial({ color: "#C9D3CD", roughness: 0.15, transparent: true, opacity: 0.16, depthWrite: false }),
-    rim: new THREE.MeshStandardMaterial({ color: "#DDE6DF", roughness: 0.2, transparent: true, opacity: 0.55 }),
-    lens: new THREE.MeshStandardMaterial({ color: "#0B1220", emissive: new THREE.Color("#7CC25A"), emissiveIntensity: 0.15, roughness: 0.2 }),
+    // the vent slats: pale plastic, lit like the tray
+    vents: new THREE.MeshStandardMaterial({ color: "#D5DCD4", roughness: 0.6, envMapIntensity: 0.5 }),
+    // frosted white skirt under the lid
+    housing: new THREE.MeshStandardMaterial({ color: "#E6ECE6", roughness: 0.55, transparent: true, opacity: 0.3, depthWrite: false }),
+    rim: new THREE.MeshStandardMaterial({ color: "#DDE6DF", roughness: 0.12, transparent: true, opacity: 0.5 }),
+    // the camera module: anodised aluminium, with a dark glass lens
+    metal: new THREE.MeshStandardMaterial({ color: "#2B2F2E", metalness: 0.85, roughness: 0.38 }),
+    lens: new THREE.MeshStandardMaterial({ color: "#0B1220", emissive: new THREE.Color("#7CC25A"), emissiveIntensity: 0.15, roughness: 0.15 }),
     beam: new THREE.MeshBasicMaterial({ color: "#7CC25A", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
     ring: new THREE.MeshBasicMaterial({ color: "#F4B93E", transparent: true, opacity: 0 }),
     // eggshell: speckled, slightly velvety (sheen), each its own shade
@@ -149,7 +231,7 @@ function makeMaterials(tex: ReturnType<typeof makeTextures>) {
         new THREE.MeshPhysicalMaterial({
           color: SHELLS[i % SHELLS.length],
           map: tex.shell,
-          roughness: 0.6,
+          roughness: 0.68,
           envMapIntensity: 0.55,
           sheen: 0.3,
           sheenRoughness: 0.8,
@@ -329,17 +411,17 @@ export function IncubatorModel({
   return (
     <Labels.Provider value={labels}>
       <group ref={root}>
-        {/* base */}
-        <mesh geometry={geo.base} material={mat.green} receiveShadow />
-        <mesh material={mat.greenDark} position={[0, BASE_H - 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        {/* base: the moulded shell, its lip, and the rubber foot ring */}
+        <mesh geometry={geo.base} material={mat.shell} receiveShadow />
+        <mesh material={mat.shell} position={[0, BASE_H - 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.985, 0.014, 10, 128]} />
         </mesh>
-        <mesh material={mat.greenDark} position={[0, 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.985, 0.012, 8, 128]} />
+        <mesh material={mat.rubber} position={[0, 0.008, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.985, 0.016, 8, 128]} />
         </mesh>
-        {/* front port box with two cells */}
+        {/* front port box with two cells: the 3D-printed part */}
         <group position={[0, 0.6, 1.04]}>
-          <mesh material={mat.greenPlain} castShadow receiveShadow>
+          <mesh material={mat.print} castShadow receiveShadow>
             <boxGeometry args={[0.36, 0.17, 0.16]} />
           </mesh>
           {[-0.085, 0.085].map((x) => (
@@ -397,9 +479,11 @@ export function IncubatorModel({
           </Callout>
         </group>
 
-        {/* clear dome */}
+        {/* clear dome, its vent slots and the flange it stands on */}
         <group ref={dome} position={[0, DOME_Y, 0]}>
           <mesh geometry={geo.dome} material={mat.glass} renderOrder={10} />
+          <mesh geometry={geo.vents} material={mat.vents} />
+          <mesh geometry={geo.flange} material={mat.rim} position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11} />
           <mesh material={mat.rim} rotation={[Math.PI / 2, 0, 0]} renderOrder={11}>
             <torusGeometry args={[1.04, 0.009, 8, 128]} />
           </mesh>
@@ -421,7 +505,7 @@ export function IncubatorModel({
           <mesh material={mat.housing} position={[0, -0.075, 0]} renderOrder={10}>
             <cylinderGeometry args={[0.48, 0.48, 0.15, 64, 1, true]} />
           </mesh>
-          <mesh material={mat.dark} position={[0, -0.17, 0]} castShadow>
+          <mesh material={mat.metal} position={[0, -0.17, 0]} castShadow>
             <cylinderGeometry args={[0.075, 0.075, 0.05, 32]} />
           </mesh>
           <mesh ref={lens} material={mat.lens} position={[0, -0.2, 0]}>
