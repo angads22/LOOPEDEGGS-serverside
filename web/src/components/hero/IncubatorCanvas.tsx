@@ -5,7 +5,7 @@ import type { MotionValue } from "motion/react"
 
 import { IncubatorModel, prepareModel } from "./IncubatorModel"
 import { nextTask, noteDownload } from "./env"
-import { backdropTexture, contactShadowTexture } from "./textures"
+import { backdropTexture, contactShadowTexture, softboxTexture } from "./textures"
 import { clamp01, lerp, liftOf, smoothstep, type Stage } from "./timeline"
 
 // The canvas is opaque. On a see-through canvas three.js draws what the clear dome
@@ -181,26 +181,37 @@ function FloorShadow({ lite }: { lite: boolean }) {
 // _allocateTargets. Read only to compile them early, and skipped if three.js renames them.
 type PmremInternals = { _setSize?: (size: number) => void; _allocateTargets?: () => THREE.WebGLRenderTarget; _blurMaterial?: THREE.Material | null; _ggxMaterial?: THREE.Material | null }
 
-/** Reflection environment: a dark studio with soft light panels (white top, white side,
- *  a yolk accent and a green rim), pre-filtered once with PMREM. No HDR files to load.
+/** Reflection environment: a product-photo studio, pre-filtered once with PMREM (no HDR
+ *  files to load). Softboxes with a hot centre and soft edges, so glossy plastic shows
+ *  the broad graded reflections of a real studio rather than hard-edged rectangles: a
+ *  big one overhead, a tall key off to the front left, a thin strip light behind on the
+ *  right (the sharp bright edge glossy plastic shows), a warm yolk fill and a green rim.
+ *  Grey walls and floor give the undersides a little bounce light.
  *  `onReady` follows once scene.environment is set. */
 function StudioEnvironment({ onReady }: { onReady: () => void }) {
   const { gl, scene, invalidate } = useThree()
   useEffect(() => {
     let live = true
     const room = new THREE.Scene()
-    room.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: "#0b120c", side: THREE.BackSide })))
-    const panel = (color: string, strength: number, w: number, h: number, pos: V3, rot: V3) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength), side: THREE.DoubleSide }))
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(26, 26, 26), new THREE.MeshBasicMaterial({ color: "#1a1f1b", side: THREE.BackSide }))
+    walls.position.y = 12.9
+    room.add(walls)
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ color: "#363b37" }))
+    floor.rotation.x = -Math.PI / 2
+    floor.position.y = -0.1
+    room.add(floor)
+    const soft = softboxTexture()
+    const panel = (color: string, strength: number, w: number, h: number, pos: V3, at: V3) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: soft, color: new THREE.Color(color).multiplyScalar(strength), side: THREE.DoubleSide }))
       m.position.set(...pos)
-      m.rotation.set(...rot)
+      m.lookAt(...at)
       room.add(m)
     }
-    // (the panels are kept soft so the dome reads as clear acrylic, not frosted glass)
-    panel("#ffffff", 1.0, 10, 10, [0, 5, 0], [Math.PI / 2, 0, 0])
-    panel("#ffffff", 1.3, 6, 3, [-5, 2, 1], [0, Math.PI / 2, 0])
-    panel("#F4B93E", 1.2, 4, 2, [5, 1.5, 2], [0, -Math.PI / 2, 0])
-    panel("#7CC25A", 0.8, 3, 3, [0, 1, -6], [0, 0, 0])
+    panel("#ffffff", 3.2, 8, 6, [0, 8.5, 1.5], [0, 0, 0])
+    panel("#ffffff", 2.6, 5, 9, [-8, 5, 6], [0, 1, 0])
+    panel("#ffffff", 7, 0.7, 10, [6.5, 4.5, -5], [0, 1, 0])
+    panel("#FFE3A3", 1.4, 6, 4, [9, 2.5, 3.5], [0, 1, 0])
+    panel("#7CC25A", 1.1, 6, 3, [0, 1.5, -9], [0, 1, 0])
     const pmrem = new THREE.PMREMGenerator(gl)
     let target: THREE.WebGLRenderTarget | null = null
     const build = async () => {
@@ -245,6 +256,7 @@ function StudioEnvironment({ onReady }: { onReady: () => void }) {
       scene.environment = null
       target?.dispose()
       pmrem.dispose()
+      soft.dispose()
       room.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose()
@@ -417,11 +429,12 @@ export default function IncubatorCanvas({
       dpr={[1, lite ? 1.5 : 1.75]}
       camera={{ position: KEYS[0].pos, fov: 30, near: 0.1, far: 50 }}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-      // PCF, the type three.js draws anyway: R3F's default (PCFSoft) was removed from three.js,
-      // which swaps it at the first shadow pass and so recompiles every shader the warm-up made.
-      // Phones skip live shadows: with the dome's refraction pass they halved the frame rate
-      // while scrolling, and the baked FloorShadow carries the look (the difference is hard to see)
-      shadows={lite ? false : "percentage"}
+      // Variance shadow maps: blurred, so the lid and the eggs cast the soft-edged shadows
+      // of a studio softbox instead of a hard CAD line. (R3F's default, PCFSoft, was removed
+      // from three.js, which swaps it at the first shadow pass and so recompiles every
+      // shader the warm-up made.) Phones skip live shadows: with the dome's refraction pass
+      // they halved the frame rate while scrolling, and the baked shading carries the look.
+      shadows={lite ? false : "variance"}
       frameloop={ready && (staticPose != null || active) ? "demand" : "never"}
       onCreated={({ gl }) => {
         gl.setClearColor(CLEAR, 1)
@@ -432,12 +445,13 @@ export default function IncubatorCanvas({
       <RenderWhileMoving progress={progress} enabled={ready && staticPose == null && active} />
       <CameraRig progress={progress} staticPose={staticPose} topInset={topInset} />
       <Backdrop side={side} />
-      <ambientLight intensity={0.3} />
+      {/* the studio reflections carry most of the light; this is just a floor for the shadows */}
+      <ambientLight intensity={0.15} />
       {/* key light with shadows: the lid onto the tray when the incubator is open, the eggs onto the floor */}
-      <directionalLight position={[4.5, 6.5, 4]} intensity={2.2} castShadow shadow-mapSize={[shadowSize, shadowSize]} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-intensity={0.65}>
+      <directionalLight position={[4.5, 6.5, 4]} intensity={1.9} castShadow shadow-mapSize={[shadowSize, shadowSize]} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-intensity={0.65} shadow-radius={10} shadow-blurSamples={10}>
         <orthographicCamera attach="shadow-camera" args={[-2.8, 2.8, 2.8, -2.8, 2, 18]} />
       </directionalLight>
-      <directionalLight position={[-4, 2.5, -3.5]} intensity={1.7} color="#7CC25A" />
+      <directionalLight position={[-4, 2.5, -3.5]} intensity={1.2} color="#7CC25A" />
       <directionalLight position={[0, -2, 3]} intensity={0.3} />
       {step >= 1 && <StudioEnvironment onReady={environment.resolve} />}
       {step >= 2 && <IncubatorModel progress={progress} staticPose={staticPose} stage={stage} scan={scan} compact={lite} labels={labels} />}

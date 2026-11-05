@@ -5,12 +5,19 @@ and eggOS, the incubator dashboard. Newest first.
 
 ## 2026
 
-### November 5: real materials
-- Each part of the 3D incubator now has the finish it has on the prototype: a glossy
-  moulded shell and lid with slightly uneven highlights, a matte 3D-printed dud-removal
-  port with layer lines, clear acrylic with a ring of vent slots and a flange, a matte
-  white perforated tray, black plastic spokes, a laminated label with a backlit LCD, an
-  anodised metal camera module and a rubber foot ring.
+### November 5: a product, not a mock-up
+- Each part of the 3D incubator now has the finish it has on the prototype: the base and
+  the dud-removal port are 3D-printed green with their layer lines, the lid is glossy
+  moulded plastic with slightly uneven highlights, the dome clear acrylic with a ring of
+  vent slots and a flange, the tray matte white perforated plastic, the spokes black
+  plastic, the label laminated with a backlit LCD, the camera an anodised metal module
+  and the foot ring rubber.
+- The shape follows the prototype more closely: the tray sits down inside the base, the
+  lid has a raised rim around a recessed label, the port box has rounded corners, every
+  edge is filleted, and the eggs are the size of real eggs on the tray.
+- Lit like a product photo: a studio of soft lightboxes for the reflections, blurred
+  shadows, and the shading parts leave on each other (at the tray's wall, under the
+  spokes and under each egg) painted in, so phones get it without live shadows.
 
 ### October 30: slow connections
 - On a slow connection (below about 150 KB/s, or with Save-Data on) the hero keeps its

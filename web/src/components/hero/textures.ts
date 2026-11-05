@@ -19,29 +19,84 @@ function finish(c: HTMLCanvasElement, color = true) {
   return tex
 }
 
-/** White perforated egg floor: a grid of square holes in matte white plastic, as in the
- *  prototype. Each hole is a shaded recess with a lit lip on one side and a darker one
- *  on the other (painted, not cut: the tray's inside is right underneath, so real holes
- *  would show the same thing and cost a second draw of the whole disc). */
-export function meshFloorTexture() {
+/** White perforated egg tray: a lattice of square holes in matte white plastic, as in
+ *  the prototype. The holes are painted, not cut (the tray's inside is right underneath,
+ *  so real holes would show the same thing and cost a second draw of the whole disc):
+ *  each is a dark cavity with its far wall lit, and the bump map gives the lattice's
+ *  edges their depth under the key light. The shading real parts leave on each other
+ *  is painted in too, since it never moves relative to the tray: a darkening at the
+ *  wall, under the spokes and the hub, and under each egg. `eggs` are the eggs' centres
+ *  as fractions of the tray's radius, `egg` an egg's half-width in the same units. */
+export function meshFloorTextures({ eggs, egg, spokes, hub }: { eggs: [number, number][]; egg: number; spokes: number; hub: number }) {
   const S = 1024
+  const R = S / 2
   const { c, ctx } = canvas(S, S)
-  ctx.fillStyle = "#EDEFE9"
+  ctx.fillStyle = "#EEF0EA"
   ctx.fillRect(0, 0, S, S)
-  const step = 22
-  for (let y = 0; y < S; y += step) {
-    for (let x = 0; x < S; x += step) {
-      ctx.fillStyle = "#C4CAC2"
-      ctx.fillRect(x + 5, y + 5, 13, 13)
-      ctx.fillStyle = "#F8F9F5"
-      ctx.fillRect(x + 4, y + 4, 13, 13)
-      ctx.fillStyle = "#878D87"
-      ctx.fillRect(x + 6, y + 6, 11, 11)
-      ctx.fillStyle = "#6F756F"
-      ctx.fillRect(x + 6, y + 6, 11, 3)
+  const height = canvas(S, S)
+  height.ctx.fillStyle = "rgb(255,255,255)"
+  height.ctx.fillRect(0, 0, S, S)
+  const pitch = 36
+  const bar = 12
+  const hole = pitch - bar
+  for (let y = 0; y < S; y += pitch) {
+    for (let x = 0; x < S; x += pitch) {
+      const hx = x + bar / 2
+      const hy = y + bar / 2
+      // the hole: the white tray bed showing through below, in the lattice's shade, its
+      // far wall lit and its near wall in shadow
+      ctx.fillStyle = "#C3C8C2"
+      ctx.fillRect(hx, hy, hole, hole)
+      ctx.fillStyle = "#DADFD9"
+      ctx.fillRect(hx, hy, hole, 6)
+      ctx.fillStyle = "#9CA29C"
+      ctx.fillRect(hx, hy + hole - 4, hole, 4)
+      height.ctx.fillStyle = "rgb(150,150,150)"
+      height.ctx.fillRect(hx - 1, hy - 1, hole + 2, hole + 2)
+      height.ctx.fillStyle = "rgb(40,40,40)"
+      height.ctx.fillRect(hx + 1, hy + 1, hole - 2, hole - 2)
     }
   }
-  return finish(c)
+  // ambient shading, multiplied over the print
+  ctx.globalCompositeOperation = "multiply"
+  const edge = ctx.createRadialGradient(R, R, 0, R, R, R)
+  edge.addColorStop(0, "#ffffff")
+  edge.addColorStop(0.84, "#ffffff")
+  edge.addColorStop(1, "#8a8a8a")
+  ctx.fillStyle = edge
+  ctx.fillRect(0, 0, S, S)
+  const ring = ctx.createRadialGradient(R, R, hub * R * 0.6, R, R, hub * R * 1.6)
+  ring.addColorStop(0, "#d8d8d8")
+  ring.addColorStop(0.4, "#c8c8c8")
+  ring.addColorStop(1, "#ffffff")
+  ctx.fillStyle = ring
+  ctx.fillRect(0, 0, S, S)
+  ctx.strokeStyle = "#000000"
+  ctx.lineCap = "round"
+  for (const w of [34, 24, 16, 10]) {
+    ctx.globalAlpha = 0.045
+    ctx.lineWidth = w
+    ctx.beginPath()
+    for (let k = 0; k < spokes; k++) {
+      const a = (k / spokes) * Math.PI * 2
+      ctx.moveTo(R + Math.cos(a) * hub * R, R + Math.sin(a) * hub * R)
+      ctx.lineTo(R + Math.cos(a) * R, R + Math.sin(a) * R)
+    }
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+  for (const [x, z] of eggs) {
+    const cx = R + x * R
+    const cy = R + z * R
+    const r = egg * R * 1.45
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, "rgba(0,0,0,0.5)")
+    g.addColorStop(0.45, "rgba(0,0,0,0.22)")
+    g.addColorStop(1, "rgba(0,0,0,0)")
+    ctx.fillStyle = g
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  }
+  return { map: finish(c), bump: finish(height.c, false) }
 }
 
 /** Uneven grain for a roughness map: the flow marks and faint scuffs of a moulded plastic
@@ -248,6 +303,25 @@ export function contactShadowTexture(edge = 0.8) {
   ctx.fillStyle = g
   ctx.fillRect(0, 0, S, S)
   return finish(c, false)
+}
+
+/** A studio softbox's face for the reflection environment: a hot centre falling off to
+ *  the edges, so its reflection in glossy plastic is a graded highlight, not a rectangle. */
+export function softboxTexture() {
+  const S = 128
+  const { c, ctx } = canvas(S, S)
+  ctx.fillStyle = "#000000"
+  ctx.fillRect(0, 0, S, S)
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2)
+  g.addColorStop(0, "rgba(255,255,255,1)")
+  g.addColorStop(0.45, "rgba(255,255,255,0.85)")
+  g.addColorStop(0.8, "rgba(255,255,255,0.3)")
+  g.addColorStop(1, "rgba(255,255,255,0)")
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, S, S)
+  const tex = finish(c, false)
+  tex.anisotropy = 1
+  return tex
 }
 
 /** Soft radial glow used behind a candled egg. */

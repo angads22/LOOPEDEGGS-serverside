@@ -4,10 +4,12 @@ import { Billboard, Html } from "@react-three/drei"
 import * as THREE from "three"
 import type { MotionValue } from "motion/react"
 
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
+
 import { cn } from "@/lib/utils"
 import { nextTask } from "./env"
 import { DUD_INDEX, EGG_COUNT, T, clamp01, lerp, liftOf, smoothstep, type Stage } from "./timeline"
-import { eggShellTexture, grainTexture, haloTexture, layerLinesTexture, meshFloorTexture, panelTexture } from "./textures"
+import { eggShellTexture, grainTexture, haloTexture, layerLinesTexture, meshFloorTextures, panelTexture } from "./textures"
 
 /*
   A procedural model of the LifeLoop prototype: green cylindrical base with a
@@ -16,22 +18,28 @@ import { eggShellTexture, grainTexture, haloTexture, layerLinesTexture, meshFloo
   taken from the prototype photo (units ≈ base radius).
 
   Each part is given the finish it has on the real thing, so they read as different
-  materials: the shell and lid are glossy moulded plastic with slightly uneven
-  highlights, the dud-removal port is a matte 3D print with layer lines, the dome is
-  clear acrylic with a ring of vent slots, the tray is matte white perforated plastic,
-  the spokes are black plastic, the panel a laminated label
-  with a backlit LCD, the camera an anodised metal module, and the foot ring rubber.
+  materials: the base and the dud-removal port are LifeLoop's own 3D-printed parts,
+  matte green with layer lines; the lid is glossy moulded plastic with slightly uneven
+  highlights; the dome is clear acrylic with a ring of vent slots; the tray is matte
+  white perforated plastic; the spokes are black plastic; the panel a laminated label
+  with a backlit LCD; the camera an anodised metal module; and the foot ring rubber.
+  Edges are filleted and parts shade each other, which is most of what separates a
+  product from a CAD mock-up.
 */
 
 const GREEN = "#2D852B"
 const DARK = "#1F2523"
 const BASE_H = 0.8
-const FLOOR_Y = BASE_H + 0.004
-const DOME_Y = BASE_H - 0.008
+// the tray sits down inside the base, as on the real thing
+const CUP = 0.1
+const FLOOR_Y = BASE_H - CUP + 0.004
+const DOME_Y = BASE_H + 0.002
 const LID_Y = DOME_Y + 0.62
-const EGG_H = 0.25
-const EGG_W = 0.088
+const EGG_H = 0.38
+const EGG_W = 0.145
 const EGG_RING = 0.6
+const HUB_R = 0.22
+const SPOKES = 8
 const LID_LIFT = 1.0
 const DOME_LIFT = 0.62
 // Real eggs in a tray: a mix of cream and light brown shells
@@ -57,28 +65,88 @@ function eggGeometry() {
   return new THREE.LatheGeometry(pts, 48)
 }
 
-/** A cylinder (from y=0 to y=height) with rounded top and bottom edges, so the edges
- *  catch the light like a moulded or printed part instead of reading as a hard CAD line.
- *  The v texture coordinate follows the profile's length, so a bump map isn't squashed. */
-function roundedCylinderGeometry(radius: number, height: number, fillet: number, segments = 128) {
-  const pts: THREE.Vector2[] = [new THREE.Vector2(1e-4, 0), new THREE.Vector2(radius - fillet, 0)]
-  const arc = (cx: number, cy: number, from: number, to: number) => {
-    for (let i = 1; i <= 6; i++) {
-      const a = from + ((to - from) * i) / 6
-      pts.push(new THREE.Vector2(cx + Math.cos(a) * fillet, cy + Math.sin(a) * fillet))
-    }
-  }
-  arc(radius - fillet, fillet, -Math.PI / 2, 0)
-  arc(radius - fillet, height - fillet, 0, Math.PI / 2)
-  pts.push(new THREE.Vector2(1e-4, height))
+type Profile = [number, number][]
+/** Points along a fillet: a circular arc of radius r around (cx, cy), from angle `from`
+ *  to `to`, without its first point (the profile is already there). Rounded edges catch
+ *  the light like a moulded or printed part instead of reading as a hard CAD line. */
+function arc(cx: number, cy: number, r: number, from: number, to: number, n = 6): Profile {
+  return Array.from({ length: n }, (_, i) => {
+    const a = from + ((to - from) * (i + 1)) / n
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]
+  })
+}
+/** A solid of revolution from a (radius, y) profile. The v texture coordinate follows
+ *  the profile's length (times `vScale`), so a bump map isn't squashed on the way
+ *  round a fillet, and layer lines come out evenly spaced. */
+function lathe(profile: Profile, vScale = 1, segments = 128) {
+  const pts = profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y))
   const geo = new THREE.LatheGeometry(pts, segments)
   const along = [0]
   for (let j = 1; j < pts.length; j++) along.push(along[j - 1] + pts[j].distanceTo(pts[j - 1]))
   const total = along[along.length - 1]
   const uv = geo.attributes.uv as THREE.BufferAttribute
-  for (let k = 0; k < uv.count; k++) uv.setY(k, along[k % pts.length] / total)
+  for (let k = 0; k < uv.count; k++) uv.setY(k, (along[k % pts.length] / total) * vScale)
   uv.needsUpdate = true
   return geo
+}
+
+/** The base: a cup with a slight draft, a raised band around the top where the two
+ *  printed halves meet, a rounded lip the dome sits around, and the tray bed sunk
+ *  inside it. v is scaled so the layer-line bump map (repeat 2 per unit of v) gives
+ *  about 200 lines up the wall, as on the print. */
+function baseGeometry() {
+  const R = 1
+  const H = BASE_H
+  const foot = 0.035
+  const band = 0.075
+  const out = 0.022
+  const top = 0.028
+  const inner = R - 0.04
+  const lip = 0.012
+  const profile: Profile = [
+    [0, 0],
+    [R - 0.03 - foot, 0],
+    ...arc(R - 0.03 - foot, foot, foot, -Math.PI / 2, 0),
+    [R, H - band - 0.014],
+    [R + out, H - band],
+    [R + out, H - top],
+    ...arc(R + out - top, H - top, top, 0, Math.PI / 2),
+    [inner + lip, H],
+    ...arc(inner + lip, H - lip, lip, Math.PI / 2, Math.PI, 4),
+    [inner, H - CUP],
+    [0, H - CUP],
+  ]
+  return lathe(profile, 6)
+}
+
+/** The lid: a raised rim with rounded edges around a recessed plate the label sits in. */
+function lidGeometry() {
+  const R = 0.735
+  const H = 0.1
+  const f = 0.02
+  const rim = 0.17
+  const fi = 0.008
+  const depth = 0.024
+  const profile: Profile = [
+    [0, 0],
+    [R - f, 0],
+    ...arc(R - f, f, f, -Math.PI / 2, 0),
+    [R, H - f],
+    ...arc(R - f, H - f, f, 0, Math.PI / 2),
+    [R - rim + fi, H],
+    ...arc(R - rim + fi, H - fi, fi, Math.PI / 2, Math.PI, 4),
+    [R - rim, H - depth],
+    [0, H - depth],
+  ]
+  return lathe(profile)
+}
+const LID_PLATE = 0.1 - 0.024
+
+function capGeometry() {
+  const R = 0.085
+  const H = 0.07
+  const f = 0.008
+  return lathe([[0, 0], [R - f, 0], ...arc(R - f, f, f, -Math.PI / 2, 0), [R, H - f], ...arc(R - f, H - f, f, 0, Math.PI / 2), [0, H]], 1, 48)
 }
 
 function domeGeometry() {
@@ -135,18 +203,34 @@ function ventSlatsGeometry() {
   return geo
 }
 
+/** Vertex colours for the printed parts' material: a shade that darkens towards the
+ *  floor, as a studio's light falls off down a tall part (the port box is lit evenly). */
+function shadeDown(geo: THREE.BufferGeometry, from: number, to: number, floor: number) {
+  const pos = geo.attributes.position
+  const rgb = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    const v = lerp(floor, 1, smoothstep(from, to, pos.getY(i)))
+    rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = v
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(rgb, 3))
+  return geo
+}
+
+const FLOOR_R = 0.955
 function makeGeometry() {
   const geo = {
     egg: eggGeometry(),
     dome: domeGeometry(),
-    base: roundedCylinderGeometry(1, BASE_H, 0.035),
-    lid: roundedCylinderGeometry(0.735, 0.08, 0.012),
-    cap: roundedCylinderGeometry(0.085, 0.07, 0.008, 48),
+    base: shadeDown(baseGeometry(), 0.02, 0.4, 0.62),
+    lid: lidGeometry(),
+    cap: capGeometry(),
+    port: shadeDown(new RoundedBoxGeometry(0.36, 0.17, 0.16, 3, 0.02), 0, 0, 1),
+    spoke: new RoundedBoxGeometry(0.7, 0.03, 0.034, 2, 0.01),
     vents: ventSlatsGeometry(),
     // the acrylic flange the dome stands on
     flange: new THREE.RingGeometry(1.0, 1.115, 128),
     beam: new THREE.ConeGeometry(0.15, 1, 40, 1, true).translate(0, -0.5, 0),
-    halo: new THREE.PlaneGeometry(0.7, 0.7),
+    halo: new THREE.PlaneGeometry(0.9, 0.9),
   }
   // frustum culling needs these on the first frame; work them out while preparing
   for (const g of Object.values(geo)) g.computeBoundingSphere()
@@ -155,9 +239,16 @@ function makeGeometry() {
 
 function makeTextures() {
   const layers = layerLinesTexture()
-  layers.repeat.set(1, 2) // the port box: one face per repeat
+  layers.repeat.set(1, 2) // the port box: one face per repeat (the base scales its v to match)
+  const floor = meshFloorTextures({
+    eggs: Array.from({ length: EGG_COUNT }, (_, i) => [(Math.cos(eggAngle(i)) * EGG_RING) / FLOOR_R, (Math.sin(eggAngle(i)) * EGG_RING) / FLOOR_R]),
+    egg: EGG_W / FLOOR_R,
+    spokes: SPOKES,
+    hub: HUB_R / FLOOR_R,
+  })
   return {
-    floor: meshFloorTexture(),
+    floor: floor.map,
+    floorBump: floor.bump,
     panel: panelTexture(),
     panelFinish: panelTexture(undefined, undefined, "finish"),
     panelGlow: panelTexture(undefined, undefined, "glow"),
@@ -172,18 +263,18 @@ function makeMaterials(tex: ReturnType<typeof makeTextures>) {
   // glossy injection-moulded plastic: a clear coat over a colour whose highlights
   // wander a little with the grain map, as on a real shell
   const moulded = (color: string, extra: THREE.MeshPhysicalMaterialParameters = {}) =>
-    new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, roughnessMap: tex.grain, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.9, ...extra })
+    new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, roughnessMap: tex.grain, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 1, ...extra })
   return {
-    shell: moulded(GREEN),
     lid: moulded("#287A26"),
-    // the dud-removal port, LifeLoop's own part: matte 3D-printed PLA with layer lines
-    print: new THREE.MeshStandardMaterial({ color: "#2F8A2D", roughness: 0.72, bumpMap: tex.layers, bumpScale: 0.9, envMapIntensity: 0.55 }),
+    // the base and the dud-removal port, LifeLoop's own parts: 3D-printed PLA, matte
+    // with its layer lines and the slightly uneven sheen of a print
+    print: new THREE.MeshStandardMaterial({ color: GREEN, vertexColors: true, roughness: 0.58, roughnessMap: tex.grain, bumpMap: tex.layers, bumpScale: 0.45, envMapIntensity: 0.75 }),
     // black plastic: spokes, hub, cells, the knob's cap
     dark: new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.4 }),
     // the rubber foot ring under the base
     rubber: new THREE.MeshStandardMaterial({ color: "#1A1D1B", roughness: 0.92, envMapIntensity: 0.3 }),
-    // matte white perforated tray
-    floor: new THREE.MeshStandardMaterial({ map: tex.floor, color: "#F3F4EF", roughness: 0.9, envMapIntensity: 0.5 }),
+    // matte white perforated tray: the lattice's edges stand up in the bump map
+    floor: new THREE.MeshStandardMaterial({ map: tex.floor, bumpMap: tex.floorBump, bumpScale: 0.006, color: "#F3F4EF", roughness: 0.85, envMapIntensity: 0.5 }),
     // laminated label: glossy, glass over the LCD (the finish map), and the LCD's backlight
     // (transparent: it's never behind the dome, so three.js needn't compile it a second
     // time for the dome's refraction pass)
@@ -411,22 +502,17 @@ export function IncubatorModel({
   return (
     <Labels.Provider value={labels}>
       <group ref={root}>
-        {/* base: the moulded shell, its lip, and the rubber foot ring */}
-        <mesh geometry={geo.base} material={mat.shell} receiveShadow />
-        <mesh material={mat.shell} position={[0, BASE_H - 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.985, 0.014, 10, 128]} />
-        </mesh>
+        {/* base: the printed cup and the rubber foot ring */}
+        <mesh geometry={geo.base} material={mat.print} receiveShadow />
         <mesh material={mat.rubber} position={[0, 0.008, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.985, 0.016, 8, 128]} />
+          <torusGeometry args={[0.955, 0.016, 8, 128]} />
         </mesh>
         {/* front port box with two cells: the 3D-printed part */}
         <group position={[0, 0.6, 1.04]}>
-          <mesh material={mat.print} castShadow receiveShadow>
-            <boxGeometry args={[0.36, 0.17, 0.16]} />
-          </mesh>
+          <mesh geometry={geo.port} material={mat.print} castShadow receiveShadow />
           {[-0.085, 0.085].map((x) => (
-            <mesh key={x} material={mat.dark} position={[x, 0.081, 0]}>
-              <boxGeometry args={[0.14, 0.01, 0.12]} />
+            <mesh key={x} material={mat.dark} position={[x, 0.082, 0]}>
+              <boxGeometry args={[0.13, 0.008, 0.1]} />
             </mesh>
           ))}
         </group>
@@ -434,25 +520,21 @@ export function IncubatorModel({
         {/* egg tray: mesh floor, spokes, turner hub, eggs */}
         <group ref={tray}>
           <mesh material={mat.floor} position={[0, FLOOR_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <circleGeometry args={[0.99, 128]} />
+            <circleGeometry args={[FLOOR_R, 128]} />
           </mesh>
-          {Array.from({ length: 8 }, (_, k) => {
-            const a = (k / 8) * Math.PI * 2
-            return (
-              <mesh key={k} material={mat.dark} position={[Math.cos(a) * 0.61, FLOOR_Y + 0.008, Math.sin(a) * 0.61]} rotation={[0, -a, 0]} receiveShadow>
-                <boxGeometry args={[0.78, 0.016, 0.022]} />
-              </mesh>
-            )
+          {Array.from({ length: SPOKES }, (_, k) => {
+            const a = (k / SPOKES) * Math.PI * 2
+            return <mesh key={k} geometry={geo.spoke} material={mat.dark} position={[Math.cos(a) * 0.57, FLOOR_Y + 0.015, Math.sin(a) * 0.57]} rotation={[0, -a, 0]} castShadow receiveShadow />
           })}
           <mesh material={mat.dark} position={[0, FLOOR_Y + 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <torusGeometry args={[0.22, 0.022, 12, 64]} />
+            <torusGeometry args={[HUB_R, 0.022, 12, 64]} />
           </mesh>
           <mesh material={mat.dark} position={[0, FLOOR_Y + 0.03, 0]} castShadow>
             <cylinderGeometry args={[0.06, 0.06, 0.06, 24]} />
           </mesh>
           {/* where the dud sits: highlighted when it's flagged */}
           <mesh material={mat.ring} position={[Math.cos(eggAngle(DUD_INDEX)) * EGG_RING, FLOOR_Y + 0.012, Math.sin(eggAngle(DUD_INDEX)) * EGG_RING]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.15, 0.012, 8, 48]} />
+            <torusGeometry args={[0.21, 0.012, 8, 48]} />
           </mesh>
           {Array.from({ length: EGG_COUNT }, (_, i) => {
             const a = eggAngle(i)
@@ -495,11 +577,11 @@ export function IncubatorModel({
         {/* lid: control panel, yellow cap, and the camera underneath */}
         <group ref={lid} position={[0, LID_Y, 0]}>
           <mesh geometry={geo.lid} material={mat.lid} castShadow receiveShadow />
-          <mesh material={mat.panel} position={[0, 0.082, 0.04]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <mesh material={mat.panel} position={[0, LID_PLATE + 0.002, 0.04]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[1.0, 0.59]} />
           </mesh>
-          <mesh geometry={geo.cap} material={mat.yolk} position={[0, 0.08, -0.3]} castShadow />
-          <mesh material={mat.dark} position={[0, 0.151, -0.3]}>
+          <mesh geometry={geo.cap} material={mat.yolk} position={[0, LID_PLATE, -0.3]} castShadow />
+          <mesh material={mat.dark} position={[0, LID_PLATE + 0.071, -0.3]}>
             <cylinderGeometry args={[0.05, 0.05, 0.004, 32]} />
           </mesh>
           <mesh material={mat.housing} position={[0, -0.075, 0]} renderOrder={10}>
