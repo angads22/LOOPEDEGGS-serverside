@@ -5,6 +5,24 @@ and eggOS, the incubator dashboard. Newest first.
 
 ## 2026
 
+### November 13: audit fixes for the server and eggOS
+- The server no longer stops on a malformed photo upload (multer 2), or on crafted
+  WebSocket messages, odd command names or an unusual IPv6 address. Dependency audit clean.
+- The public incubator list no longer shows each device's name and location.
+- Nothing under /api can be cached by a browser or by Cloudflare (the contacts export
+  could have been).
+- Rate limits count an IPv6 line as one visitor, and no longer get in the way of eggOS or
+  of an incubator whose uploads were refused for other reasons.
+- Data files that cannot be read are set aside instead of overwritten. Empty readings,
+  empty retention settings and empty temperature targets can no longer wipe or change
+  anything.
+- The contact form no longer writes names or emails into the server log.
+- eggOS: nothing from the session stays on screen after sign-out, live updates reconnect
+  by themselves, sign-out only claims success when it worked, devices open from the
+  keyboard, Start and Stop ask first, and its script and stylesheet are no longer cached
+  for a week.
+- `npm test` runs 44 checks against a private copy of the server.
+
 ### November 5: a product, not a mock-up
 - Each part of the 3D incubator now has the finish it has on the prototype: the base and
   the dud-removal port are 3D-printed green with their layer lines, the lid is glossy

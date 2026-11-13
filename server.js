@@ -1,5 +1,8 @@
 'use strict';
 
+// Comments here and in lib/ cite a "contract" and a "secure-admin addendum" by section
+// (§). Those were design notes and are not in this repository.
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -28,7 +31,7 @@ const { createSessionStore } = require('./lib/session');
 const { createCfAccess } = require('./lib/cfaccess');
 const { createContactsStore } = require('./lib/contacts');
 const { createCampaignStore } = require('./lib/campaigns');
-const { upgradeClientIp, httpLimiterKey } = require('./lib/util');
+const { upgradeClientIp, ipBucket, httpLimiterKey, str } = require('./lib/util');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -41,7 +44,6 @@ const cfg = {
   WS_MAX_CLIENTS_DEVICE: int(process.env.WS_MAX_CLIENTS_DEVICE, 200),
   WS_MAX_PER_IP: int(process.env.WS_MAX_PER_IP, 10),
   DEVICE_WS_AUTH_TIMEOUT_MS: int(process.env.DEVICE_WS_AUTH_TIMEOUT_MS, 5000),
-  BROWSER_WS_AUTH_TIMEOUT_MS: int(process.env.BROWSER_WS_AUTH_TIMEOUT_MS, 10000),
   HEARTBEAT_INTERVAL_MS: int(process.env.HEARTBEAT_INTERVAL_MS, 30000),
   TELEMETRY_HISTORY_MAX: int(process.env.TELEMETRY_HISTORY_MAX, 5000),
   TELEMETRY_HISTORY_MAX_AGE_DAYS: int(process.env.TELEMETRY_HISTORY_MAX_AGE_DAYS, 30),
@@ -142,6 +144,12 @@ app.use((req, res, next) => {
   next();
 });
 
+// No /api answer may be stored by a browser or by Cloudflare: the edge caches some file
+// types by default (.csv among them) and would hand a signed-in export to anyone. Set
+// first, so every answer says it (a 400, a 413, a 429). Admin images set their own
+// private caching.
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
 app.use(cors({ origin: ALLOWED }));
 
 // Compress pages, scripts and styles before they cross the tunnel (fonts and images
@@ -172,6 +180,8 @@ app.use((req, res, next) => {
 });
 
 // ── Rate limiters (key off CF-Connecting-IP || req.ip; contract §9.1/§9.3) ──────
+// An IPv6 visitor is counted per /64 (ipBucket in lib/util.js): one line owns that many
+// addresses, and counting each on its own would let it step around every limit.
 const RL_BASE = {
   windowMs: 15 * 60 * 1000,
   standardHeaders: true,
@@ -179,12 +189,14 @@ const RL_BASE = {
   validate: { trustProxy: false, xForwardedForHeader: false },
 };
 const HOT_PATH = /^\/hub\/(announce|incubators\/[^/]+\/(telemetry|photos))$/; // req.path is mount-relative under /api/
-// Admin candling-image serving (req.path mount-relative under /api/). Exempt from the
-// global 100/15min so browsing a gallery isn't throttled; it stays requireAdmin-gated
-// and bounded by adminLimiter + immutable client caching.
-const ADMIN_PHOTO_SERVE = /^\/admin\/devices\/[^/]+\/photos\/[^/]+$/;
+// Admin candling-image GETs (req.path mount-relative under /api/admin). A gallery asks
+// for many at once, so adminAuthFailLimiter below leaves them out.
+const ADMIN_PHOTO_GET = /^\/devices\/[^/]+\/photos\/(?!latest$)[^/]+$/; // (latest answers JSON, so it still counts)
 
-const apiLimiter = rateLimit({ ...RL_BASE, max: 100, keyGenerator: httpLimiterKey, skip: req => HOT_PATH.test(req.path) || ADMIN_PHOTO_SERVE.test(req.path) });
+// The public limit. It does not cover /api/admin: eggOS would use it up in normal use.
+// That surface is governed by adminLimiter + adminAuthFailLimiter (plus loginLimiter on
+// the sign-in route), all mounted below.
+const apiLimiter = rateLimit({ ...RL_BASE, max: 100, keyGenerator: httpLimiterKey, skip: req => HOT_PATH.test(req.path) || req.path.startsWith('/admin/') });
 const contactLimiter = rateLimit({ ...RL_BASE, windowMs: 60 * 60 * 1000, max: 5, keyGenerator: httpLimiterKey });
 const photoUploadLimiter = rateLimit({ ...RL_BASE, windowMs: 60 * 60 * 1000, max: cfg.PHOTO_UPLOAD_RATE_MAX, keyGenerator: req => req.authDeviceId || httpLimiterKey(req) });
 const deviceApiLimiter = rateLimit({ ...RL_BASE, max: 600, keyGenerator: req => req.authDeviceId || httpLimiterKey(req) });
@@ -192,8 +204,15 @@ const adminLimiter = rateLimit({ ...RL_BASE, max: 300, keyGenerator: httpLimiter
 // Count ONLY real auth failures (401/403), not every 4xx — otherwise benign admin CRUD
 // (delete-already-deleted 404s, a gallery hitting deleted-photo 404s, invalid params) could
 // 429-lock the operator out of the whole admin surface, including login.
-const adminAuthFailLimiter = rateLimit({ ...RL_BASE, max: 10, skipSuccessfulRequests: true, keyGenerator: httpLimiterKey, requestWasSuccessful: (req, res) => res.statusCode !== 401 && res.statusCode !== 403 });
-const authFailLimiter = rateLimit({ ...RL_BASE, max: 30, skipSuccessfulRequests: true, keyGenerator: httpLimiterKey });
+// Image GETs are skipped altogether: a request counts from the moment it arrives until
+// its answer has finished, so the 11th image of a gallery that is still loading would
+// be refused although nothing failed, and an aborted download would stay counted. They
+// remain requireAdmin-gated and bounded by adminLimiter.
+const adminAuthFailLimiter = rateLimit({ ...RL_BASE, max: 10, skipSuccessfulRequests: true, keyGenerator: httpLimiterKey, skip: req => req.method === 'GET' && ADMIN_PHOTO_GET.test(req.path), requestWasSuccessful: (req, res) => res.statusCode !== 401 && res.statusCode !== 403 });
+// Devices: count ONLY a refused credential (401). A device with a valid token can be turned
+// down for other reasons (photo backup off, quota, a bad field), and a run of those must
+// not block its telemetry or the other incubators behind the same router.
+const authFailLimiter = rateLimit({ ...RL_BASE, max: 30, skipSuccessfulRequests: true, keyGenerator: httpLimiterKey, requestWasSuccessful: (req, res) => res.statusCode !== 401 });
 // Login-specific slow limiter: caps session creation (counts successes too), on top of
 // the IP-keyed adminAuthFailLimiter that throttles wrong-password attempts.
 const loginLimiter = rateLimit({ ...RL_BASE, max: 20, keyGenerator: httpLimiterKey });
@@ -203,8 +222,9 @@ app.use('/api/admin', adminLimiter, adminAuthFailLimiter);
 app.use('/api/hub', authFailLimiter);
 
 // ── Static ────────────────────────────────────────────────────────────────────
-// HTML is never cached long, so an update lands immediately. The landing page's
-// build output in /assets has content-hashed filenames, so it can be cached for a
+// HTML is never cached long, so an update lands immediately. The same goes for eggOS's
+// script and stylesheet (js/hub.js, css/hub.css), which keep fixed addresses. The landing
+// page's build output in /assets has content-hashed filenames, so it can be cached for a
 // year; other files (img/, proof/, favicons) get a week.
 // Clean URLs for the prerendered pages and the legal pages; the .html addresses redirect to them.
 for (const name of ['product', 'story', 'contact', 'privacy', 'terms', 'hub']) {
@@ -239,10 +259,11 @@ app.use('/assets', (req, res, next) => {
     });
   });
 });
+const HUB_FILES = new Set([path.join(__dirname, 'public', 'js', 'hub.js'), path.join(__dirname, 'public', 'css', 'hub.css')]);
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+    if (filePath.endsWith('.html') || HUB_FILES.has(filePath)) res.setHeader('Cache-Control', 'no-cache');
     else if (filePath.startsWith(HASHED_ASSETS)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   },
 }));
@@ -268,7 +289,7 @@ const deviceWs = createDeviceWs({
   heartbeatMs: cfg.HEARTBEAT_INTERVAL_MS,
   authTimeoutMs: cfg.DEVICE_WS_AUTH_TIMEOUT_MS,
 });
-relay.init({ getSocket: deviceWs.getSocket, broadcastDashboard });
+relay.init({ getSocket: deviceWs.getSocket });
 
 const requireDevice = makeRequireDevice(devices);
 const requireAdmin = makeRequireAdmin({ sessions, cfaccess });
@@ -313,7 +334,9 @@ app.post('/api/contact', contactLimiter, contactForm, (req, res) => {
       ? formPage(res, 400, 'Something is missing', 'Please fill in your name, your email and a short message, then send it again.')
       : res.status(400).json({ error: 'name, email, and message are required' });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  // Length first: the form allows 120 characters, a longer address would be stored cut
+  // off, and the pattern below gets slow on very long input.
+  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return isForm
       ? formPage(res, 400, "That email doesn't look right", 'Please check the address and send the message again.')
       : res.status(400).json({ error: 'Invalid email address' });
@@ -325,7 +348,6 @@ app.post('/api/contact', contactLimiter, contactForm, (req, res) => {
     ? formPage(res, 200, 'Message sent', "Thanks. We'll be in touch soon.")
     : res.json(duplicate ? { success: true, duplicate: true } : { success: true }));
   if (recentContacts.has(key)) return sent(true);
-  recentContacts.set(key, now);
   const entry = {
     id: Date.now().toString(),
     name: String(name).slice(0, 120),
@@ -335,14 +357,24 @@ app.post('/api/contact', contactLimiter, contactForm, (req, res) => {
     ip: req.ip,
     timestamp: new Date().toISOString(),
   };
-  contacts.add(entry);
-  console.log(`[contact] ${entry.name} <${entry.email}> — ${entry.subject}`);
+  try { contacts.add(entry); } catch (e) {
+    console.error('[contact] save failed:', e.message);
+    return isForm
+      ? formPage(res, 500, 'Not sent', 'Something went wrong on our side. Please try again in a few minutes.')
+      : res.status(500).json({ error: 'server_error' });
+  }
+  // Remembered only once it is saved: after a failed save, a retry must be saved, not
+  // told it was already received.
+  recentContacts.set(key, now);
+  // No name or email in the log: the journal outlives a deleted message. The subject is
+  // quoted so a line break in it cannot forge a log line.
+  console.log(`[contact] new message ${entry.id} subject=${JSON.stringify(entry.subject)}`);
   sent(false);
 });
 
-// Hub / admin / photo routes (all BEFORE the SPA fallback).
+// Hub / admin / photo routes (all BEFORE the 404 fallback).
 const photos = registerPhotoRoutes(app, {
-  devices, requireDevice, requireAdmin, broadcastDashboard, photoUploadLimiter, telemetry,
+  devices, requireDevice, requireAdmin, broadcastDashboard, photoUploadLimiter,
   config: {
     PHOTO_ROOT,
     maxImageBytes: cfg.PHOTO_MAX_IMAGE_BYTES,
@@ -356,13 +388,13 @@ const photos = registerPhotoRoutes(app, {
   },
 });
 registerAdminRoutes(app, { devices, telemetry, relay, deviceWs, requireAdmin, broadcastDashboard, photos });
-// Secure-admin addendum: session auth + data-admin (both BEFORE the SPA fallback).
+// Secure-admin addendum: session auth + data-admin (both BEFORE the 404 fallback).
 registerAdminAuthRoutes(app, { sessions, cfaccess, requireAdmin, loginLimiter });
 registerDataAdminRoutes(app, { devices, telemetry, contacts, photos, requireAdmin, dataDir: DATA_DIR });
 registerHubRoutes(app, { devices, telemetry, requireDevice, deviceApiLimiter, broadcastPublic, broadcastDashboard });
 
 
-// ── Fallbacks (LAST): /api miss -> JSON 404; everything else -> SPA ─────────────
+// ── Fallbacks (LAST): /api miss -> JSON 404; everything else -> the 404 page ────
 app.use('/api', (req, res) => res.status(404).json({ error: 'not_found' }));
 // Unknown pages get a real 404 (not a "soft 404" copy of the homepage). The landing
 // page is served by express.static above, the other pages and /hub by their routes.
@@ -391,16 +423,17 @@ wss.on('connection', ws => {
   ws.on('message', data => {
     let msg; try { msg = JSON.parse(data.toString()); } catch { return; }
     if (!msg || msg.type !== 'auth') return;
+    // (str() keeps only strings: String() on a crafted object throws and would stop the server)
     let ok = false;
     if (msg.ticket !== undefined) {
       // Browser dashboard: single-use, short-TTL ws ticket (the raw admin token no
       // longer lives in the browser). Consumed exactly once.
-      ok = !!sessions.consumeTicket(String(msg.ticket));
+      ok = !!sessions.consumeTicket(str(msg.ticket));
     } else {
       // CLI/legacy: raw admin token, constant-time compared.
       const expected = process.env.ADMIN_TOKEN;
       if (!expected || expected.length < 32) { wsSafeSend(ws, { type: 'auth_error' }); return; }
-      const token = String(msg.token || '');
+      const token = str(msg.token);
       try { ok = crypto.timingSafeEqual(sha256(token), sha256(expected)); } catch { ok = false; }
     }
     if (ok) {
@@ -424,9 +457,9 @@ const browserHb = setInterval(() => {
 if (browserHb.unref) browserHb.unref();
 
 // ── Upgrade router: /ws (browser) + /ws/device ─────────────────────────────────
-const wsConns = new Map(); // ip -> count
+const wsConns = new Map(); // ip -> count (an IPv6 /64 counts as one address)
 function overCaps(req, kind) {
-  const ip = upgradeClientIp(req);
+  const ip = ipBucket(upgradeClientIp(req));
   const perIp = wsConns.get(ip) || 0;
   const cap = kind === 'browser' ? cfg.WS_MAX_CLIENTS_BROWSER : cfg.WS_MAX_CLIENTS_DEVICE;
   const total = kind === 'browser' ? wss.clients.size : deviceWs.wssDevice.clients.size;
@@ -439,7 +472,7 @@ function rejectUpgrade(socket, code) {
   try { socket.destroy(); } catch { /* */ }
 }
 function trackConn(req, ws) {
-  const ip = upgradeClientIp(req);
+  const ip = ipBucket(upgradeClientIp(req));
   wsConns.set(ip, (wsConns.get(ip) || 0) + 1);
   ws.on('close', () => {
     const n = (wsConns.get(ip) || 1) - 1;
@@ -454,7 +487,7 @@ server.on('upgrade', (req, socket, head) => {
   if (pathname === '/ws') {
     if (overCaps(req, 'browser')) return rejectUpgrade(socket, 429);
     if (!originAllowed(req)) return rejectUpgrade(socket, 403); // CSWSH guard
-    wss.handleUpgrade(req, socket, head, ws => { ws.ip = upgradeClientIp(req); trackConn(req, ws); wss.emit('connection', ws, req); });
+    wss.handleUpgrade(req, socket, head, ws => { trackConn(req, ws); wss.emit('connection', ws, req); });
   } else if (pathname === '/ws/device') {
     if (overCaps(req, 'device')) return rejectUpgrade(socket, 429);
     const cred = parseBearer(req);
