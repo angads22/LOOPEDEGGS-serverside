@@ -1,6 +1,6 @@
 'use strict';
 
-// LifeLoop Hub admin dashboard.
+// eggOS admin dashboard.
 //
 // Auth model (secure-admin addendum §E): the browser authenticates with a password
 // (POST /api/admin/login) and rides an HttpOnly session cookie. NOTHING sensitive is
@@ -16,6 +16,7 @@
   var state = {
     csrf: null, deviceId: null, ws: null, devices: new Map(), backoff: 1000,
     tab: 'overview', contactsPage: 1, contactsSearch: '', identity: null,
+    wsTimer: null, lastLimitNote: 0,
   };
 
   // ---- fetch wrappers (session cookie + CSRF) ----
@@ -26,12 +27,33 @@
     if (method !== 'GET' && method !== 'HEAD' && state.csrf) headers['X-LL-CSRF'] = state.csrf;
     return fetch(path, Object.assign({}, opts, { headers: headers, credentials: 'include' })).then(function (res) {
       if (res.status === 401) {
-        onUnauth('Session expired — please sign in again.');
+        onUnauth('Session expired. Please sign in again.');
         var err = new Error('unauthorized'); err.handled = true; throw err;
       }
       if (res.status === 503) {
         onUnauth('Admin not configured on the server.');
         var e2 = new Error('unconfigured'); e2.handled = true; throw e2;
+      }
+      if (res.status === 429) {
+        // A write is one click, so it always says so. Reads come in bursts: say it at
+        // most every 30 s for those (and never for the socket's background retries).
+        var write = method !== 'GET' && method !== 'HEAD';
+        if (!opts.quiet && (write || Date.now() - state.lastLimitNote > 30000)) {
+          window.alert('Too many requests. Wait a few minutes, then try again.');
+          state.lastLimitNote = Date.now();
+        }
+        var e3 = new Error('rate_limited'); e3.handled = true; throw e3;
+      }
+      // Signing in again in another tab gives the session a new CSRF token, and this
+      // tab still holds the old one. Fetch the current token and send the request
+      // once more (once only, so it cannot loop).
+      if (res.status === 403 && method !== 'GET' && method !== 'HEAD' && !opts._retried) {
+        return res.clone().json().catch(function () { return {}; }).then(function (j) {
+          if (j.error !== 'csrf_required') return res;
+          return fetchSession().then(function (ok) {
+            return ok ? adminFetch(path, Object.assign({}, opts, { _retried: true })) : res;
+          });
+        });
       }
       return res;
     });
@@ -45,7 +67,7 @@
   // ---- auth lifecycle ----
   function onUnauth(msg) {
     state.csrf = null;
-    if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
+    closeWs();
     hideChrome();
     showGate(msg || '');
   }
@@ -66,6 +88,26 @@
     $('lock-btn').hidden = true;
     ['overview', 'devices', 'contacts'].forEach(function (t) { $('tab-' + t).hidden = true; });
     $('identity').textContent = '';
+    // Hidden is not gone: empty what the last session loaded, so none of it is still
+    // in the page behind the sign-in dialog.
+    state.deviceId = null;
+    state.devices = new Map();
+    $('ct-search').value = '';
+    state.contactsSearch = '';
+    state.contactsPage = 1;
+    $('detail').hidden = true;
+    $('detail-empty').hidden = false;
+    $('ct-view').hidden = true;
+    renderDetail({ deviceId: '' });
+    var sel = $('egg-select');
+    while (sel.options.length > 1) sel.remove(1);
+    ['device-list', 'egg-roster', 'timeline', 'cmd-result', 'revoke-device', 'ov-campaigns', 'ct-body',
+      'ct-v-subject', 'ct-v-name', 'ct-v-email', 'ct-v-when', 'ct-v-ip', 'ct-v-message'].forEach(function (id) {
+      $(id).textContent = '';
+    });
+    ['ov-devices', 'ov-contacts', 'ov-photos', 'ov-photo-bytes', 'ov-tele', 'ov-disk', 'ct-pageinfo'].forEach(function (id) {
+      $(id).textContent = '—';
+    });
   }
   function showChrome() {
     hideGate();
@@ -88,17 +130,24 @@
         state.csrf = r.body.csrf;
         return fetchSession().then(bootApp);
       }
-      if (r.status === 403) { showGate('Cloudflare Access required — sign in via SSO first.'); return; }
+      if (r.status === 403) { showGate('Cloudflare Access required. Sign in via SSO first.'); return; }
+      if (r.status === 429) { showGate('Too many attempts. Wait a few minutes, then try again.'); return; }
       showGate('Invalid credentials.');
     }).catch(function () { showGate('Could not reach the server.'); });
   }
 
   function logout() {
-    adminFetch('/api/admin/logout', { method: 'POST' }).then(function () {}).catch(function () {}).then(function () {
+    adminFetch('/api/admin/logout', { method: 'POST' }).then(function (res) {
+      // Only a sign-out the server confirmed shows the sign-in screen. Otherwise the
+      // session cookie is still good and a reload would walk straight back in.
+      if (!res.ok) throw new Error('logout_' + res.status);
       state.csrf = null;
-      if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
+      closeWs();
       hideChrome();
       showGate('');
+    }).catch(function (e) {
+      if (e && e.handled) return;
+      window.alert('Sign out failed. This browser is still signed in. Try again.');
     });
   }
 
@@ -117,7 +166,6 @@
   function bootApp(ok) {
     if (!ok) { showGate(''); return; }
     showChrome();
-    loadOverview();
     refresh();
     openWs();
   }
@@ -190,28 +238,32 @@
   }
   function deviceRow(d) {
     var li = document.createElement('li');
-    li.className = 'device-row';
-    li.setAttribute('data-id', d.deviceId);
-    if (d.deviceId === state.deviceId) li.classList.add('active');
+    // A real button, so a device can be opened from the keyboard as well
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'device-row';
+    row.setAttribute('data-id', d.deviceId);
+    if (d.deviceId === state.deviceId) row.classList.add('active');
 
     var dot = document.createElement('span');
     var online = d.online || d.statusWs === 'online' || d.status === 'online';
     dot.className = 'dot ' + (online ? 'dot-on' : 'dot-off');
-    li.appendChild(dot);
+    row.appendChild(dot);
 
-    var col = document.createElement('div');
+    var col = document.createElement('span');
     col.className = 'device-col';
     var name = document.createElement('span');
     name.className = 'device-name';
     name.textContent = d.name || d.deviceId;
     var sub = document.createElement('span');
     sub.className = 'device-sub';
-    sub.textContent = d.location || d.deviceId;
+    sub.textContent = (d.revokedAt ? 'revoked · ' : '') + (d.location || d.deviceId);
     col.appendChild(name);
     col.appendChild(sub);
-    li.appendChild(col);
+    row.appendChild(col);
 
-    li.addEventListener('click', function () { openDevice(d.deviceId); });
+    row.addEventListener('click', function () { openDevice(d.deviceId); });
+    li.appendChild(row);
     return li;
   }
 
@@ -231,7 +283,11 @@
     });
     $('detail-empty').hidden = true;
     $('detail').hidden = false;
+    // Show what the list already knows straight away, so the header and the Name and
+    // Location boxes never belong to the device that was open before.
+    renderDetail(state.devices.get(deviceId) || { deviceId: deviceId });
     adminJson('/api/admin/devices/' + encodeURIComponent(deviceId)).then(function (r) {
+      if (state.deviceId !== deviceId) return; // a late answer for a device that is no longer open
       if (r.status !== 200) return;
       renderDetail(r.body);
     }).catch(function () {});
@@ -248,10 +304,11 @@
     $('e-location').value = d.location || '';
     $('e-msg').textContent = '';
     setStatusBadge(d.online || d.statusWs === 'online');
+    if (d.revokedAt) { var b = $('d-status'); b.textContent = 'revoked'; b.className = 'badge badge-warn'; }
     renderTelemetry(d.telemetry || null);
     var pb = (d.prefs && d.prefs.photoBackup) || {};
     $('pb-enabled').checked = pb.enabled === true;
-    if (pb.intervalSec) $('pb-interval').value = pb.intervalSec;
+    $('pb-interval').value = pb.intervalSec || 3600;
     $('pb-synced').textContent = d.prefs && d.prefs.syncedToDeviceAt ? 'synced ' + fmtTime(d.prefs.syncedToDeviceAt) : 'not yet synced';
   }
   function setStatusBadge(online) {
@@ -275,6 +332,14 @@
     $('pw-toggle').setAttribute('aria-pressed', String(show));
   }
   function fmtTime(iso) { try { return new Date(iso).toLocaleString(); } catch (e) { return String(iso); } }
+  // The server's reasons for refusing a value, e.g. " (temperature or humidity required)"
+  function reasons(body) {
+    return body.details && body.details.length ? ' (' + [].concat(body.details).join('; ') + ')' : '';
+  }
+  // A write that never got an answer says so. 401, 503 and 429 have already said their piece.
+  function netFail(what) {
+    return function (e) { if (!e || !e.handled) window.alert(what + ' failed: could not reach the server.'); };
+  }
 
   // ---- inline rename / edit ----
   function saveDevice() {
@@ -287,13 +352,16 @@
       body: JSON.stringify(body),
     }).then(function (r) {
       if (r.status === 200) {
-        $('e-msg').textContent = 'saved';
         renderDetail(r.body.device || {});
+        $('e-msg').textContent = 'saved'; // after renderDetail, which clears the note
         refresh();
       } else {
-        $('e-msg').textContent = 'save failed: ' + (r.body.error || r.status);
+        $('e-msg').textContent = 'save failed: ' + (r.body.error || r.status) + reasons(r.body);
       }
-    }).catch(function (e) { if (!e.handled) $('e-msg').textContent = 'error'; });
+    }).catch(function (e) {
+      if (e && e.message === 'rate_limited') $('e-msg').textContent = 'not saved: too many requests';
+      else if (!e || !e.handled) $('e-msg').textContent = 'error';
+    });
   }
 
   // ---- clear telemetry ----
@@ -304,7 +372,7 @@
       .then(function (r) {
         if (r.status === 200) { renderTelemetry(null); loadOverview(); }
         else window.alert('Clear failed: ' + (r.body.error || r.status));
-      }).catch(function () {});
+      }).catch(netFail('Clear'));
   }
 
   // ---- commands ----
@@ -317,8 +385,11 @@
       body: JSON.stringify({ command: command, params: params || {} }),
     }).then(function (r) {
       if (r.status === 200 && r.body.ok) showCmd(command + ' ok', 'ok');
-      else showCmd(command + ' failed: ' + (r.body.error || r.status) + (r.body.detail ? ' (' + r.body.detail + ')' : ''), 'err');
-    }).catch(function (e) { if (!e.handled) showCmd(command + ' error', 'err'); });
+      else showCmd(command + ' failed: ' + (r.body.error || r.status) + (r.body.detail ? ' (' + r.body.detail + ')' : '') + reasons(r.body), 'err');
+    }).catch(function (e) {
+      if (e && e.message === 'rate_limited') showCmd(command + ' not sent: too many requests', 'err');
+      else if (!e || !e.handled) showCmd(command + ' error', 'err');
+    });
   }
   function showCmd(text, kind) {
     var el = $('cmd-result');
@@ -337,21 +408,26 @@
     }).then(function (r) {
       if (r.status === 200) {
         var synced = r.body.syncedToDeviceAt;
-        $('pb-synced').textContent = r.body.relayed && synced ? 'synced ' + fmtTime(synced) : 'saved (device offline — will sync on connect)';
+        $('pb-synced').textContent = r.body.relayed && synced ? 'synced ' + fmtTime(synced) : 'saved (device offline, will sync on connect)';
       } else {
         $('pb-synced').textContent = 'save failed: ' + (r.body.error || r.status);
       }
-    }).catch(function () {});
+    }).catch(netFail('Save'));
   }
 
   // ---- candling gallery ----
-  function loadRoster(deviceId) {
+  function loadRoster(deviceId, quiet) {
     var roster = $('egg-roster');
     roster.textContent = '';
     var sel = $('egg-select');
     while (sel.options.length > 1) sel.remove(1);
-    adminJson('/api/admin/devices/' + encodeURIComponent(deviceId) + '/eggs').then(function (r) {
+    adminJson('/api/admin/devices/' + encodeURIComponent(deviceId) + '/eggs', quiet ? { quiet: true } : undefined).then(function (r) {
+      if (state.deviceId !== deviceId) return;
       if (r.status !== 200) return;
+      // Clear again: two loads can overlap (one push per uploaded photo), and each
+      // would otherwise add every egg a second time.
+      roster.textContent = '';
+      while (sel.options.length > 1) sel.remove(1);
       (r.body.eggs || []).forEach(function (egg) {
         var opt = document.createElement('option');
         opt.value = String(egg.egg_id);
@@ -365,9 +441,16 @@
   function rosterCard(deviceId, egg) {
     var card = document.createElement('div');
     card.className = 'egg-card';
-    card.addEventListener('click', function () {
+    var open = function () {
       $('egg-select').value = String(egg.egg_id);
       loadTimeline(deviceId, egg.egg_id);
+    };
+    card.addEventListener('click', open);
+    // Keyboard: Tab reaches the card, Enter or Space opens it (the Egg dropdown does the same job)
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
     });
     var thumb = document.createElement('div');
     thumb.className = 'thumb';
@@ -393,6 +476,7 @@
     tl.textContent = '';
     tl.appendChild(emptyNote('Loading…'));
     adminJson('/api/admin/devices/' + encodeURIComponent(deviceId) + '/eggs/' + encodeURIComponent(eggId) + '/timeline?order=asc').then(function (r) {
+      if (state.deviceId !== deviceId) return;
       tl.textContent = '';
       if (r.status !== 200) { tl.appendChild(emptyNote('No timeline.')); return; }
       var frames = r.body.frames || [];
@@ -433,7 +517,7 @@
       .then(function (r) {
         if (r.status === 200) { loadTimeline(deviceId, eggId); loadRoster(deviceId); loadOverview(); }
         else window.alert('Delete failed: ' + (r.body.error || r.status));
-      }).catch(function () {});
+      }).catch(netFail('Delete'));
   }
 
   function labelChip(label, confidence) {
@@ -490,6 +574,7 @@
       tr.appendChild(td); body.appendChild(tr);
     }
     var page = data.page || 1, totalPages = data.totalPages || 1, total = data.total || 0;
+    state.contactsPage = page; // the server clamps the page, so keep its answer, not our guess
     $('ct-pageinfo').textContent = 'page ' + page + ' / ' + totalPages + ' · ' + total + ' total';
     $('ct-prev').disabled = page <= 1;
     $('ct-next').disabled = page >= totalPages;
@@ -530,7 +615,7 @@
     adminJson('/api/admin/contacts/' + encodeURIComponent(id), { method: 'DELETE' }).then(function (r) {
       if (r.status === 200) { $('ct-view').hidden = true; loadContacts(); loadOverview(); }
       else window.alert('Delete failed: ' + (r.body.error || r.status));
-    }).catch(function () {});
+    }).catch(netFail('Delete'));
   }
   function exportCsv() {
     adminFetch('/api/admin/contacts.csv').then(function (r) {
@@ -543,7 +628,7 @@
       document.body.appendChild(a); a.click();
       document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    }).catch(function () { window.alert('CSV export failed.'); });
+    }).catch(function (e) { if (!e || !e.handled) window.alert('CSV export failed.'); });
   }
 
   // ---- one-time token dialog (copy button) ----
@@ -571,7 +656,8 @@
   function pairDevice() {
     var name = window.prompt('Device name?');
     if (!name) return;
-    var location = window.prompt('Location? (optional)') || '';
+    var location = window.prompt('Location? (optional)');
+    if (location === null) return; // Cancel backs out; an empty answer still means no location
     adminJson('/api/admin/devices', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -583,24 +669,34 @@
       } else {
         window.alert('Pair failed: ' + (r.body.error || r.status));
       }
-    }).catch(function () {});
+    }).catch(netFail('Pair'));
   }
   function rotateToken() {
     if (!state.deviceId) return;
     if (!window.confirm('Rotate token? The device will be disconnected until re-paired.')) return;
-    adminJson('/api/admin/devices/' + encodeURIComponent(state.deviceId) + '/rotate-token', { method: 'POST' }).then(function (r) {
-      if (r.status === 200) showToken('New device token', r.body.bearer);
+    var id = state.deviceId;
+    adminJson('/api/admin/devices/' + encodeURIComponent(id) + '/rotate-token', { method: 'POST' }).then(function (r) {
+      if (r.status === 200) {
+        showToken('New device token', r.body.bearer);
+        // A new token also lifts a revoke, so the "revoked" labels must not linger
+        if (state.deviceId === id) setStatusBadge(false);
+        refresh();
+      }
       else window.alert('Rotate failed: ' + (r.body.error || r.status));
-    }).catch(function () {});
+    }).catch(netFail('Rotate'));
   }
   function deleteDevice() {
     if (!state.deviceId) return;
     var id = state.deviceId;
+    // Say which device, so a slip is caught before it is revoked
+    var d = state.devices.get(id) || {};
+    var which = d.name ? d.name + ' (' + id + ')' : id;
     var dlg = $('revoke-dialog');
     if (!dlg || typeof dlg.showModal !== 'function') {
-      if (window.confirm('Revoke this device?')) revokeDevice(id, window.confirm('Also delete all its photos and telemetry?'));
+      if (window.confirm('Revoke ' + which + '?')) revokeDevice(id, window.confirm('Also delete all its photos and telemetry?'));
       return;
     }
+    $('revoke-device').textContent = which;
     dlg.returnValue = '';
     dlg.addEventListener('close', function () {
       if (dlg.returnValue === 'revoke') revokeDevice(id, false);
@@ -613,7 +709,7 @@
     adminJson(url, { method: 'DELETE' }).then(function (r) {
       if (r.status === 200) { state.deviceId = null; $('detail').hidden = true; $('detail-empty').hidden = false; refresh(); loadOverview(); }
       else window.alert('Revoke failed: ' + (r.body.error || r.status));
-    }).catch(function () {});
+    }).catch(netFail('Revoke'));
   }
 
   function refresh() {
@@ -623,10 +719,28 @@
   }
 
   // ---- websocket (admin tier via single-use ws-ticket) ----
-  function openWs() {
+  // Drop the socket and any retry that is waiting (sign-out, expired session, or just
+  // before a fresh connect).
+  function closeWs() {
+    if (state.wsTimer) { clearTimeout(state.wsTimer); state.wsTimer = null; }
     if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
-    adminJson('/api/admin/ws-ticket').then(function (r) {
-      if (r.status !== 200 || !r.body.ticket) return;
+    setWsBadge('offline');
+  }
+  // Try again later: one retry at a time, backing off up to a minute, while signed in.
+  function scheduleWs() {
+    if (!state.csrf || state.wsTimer) return;
+    state.backoff = Math.min(60000, state.backoff * 2);
+    state.wsTimer = setTimeout(function () {
+      state.wsTimer = null;
+      if (state.csrf) openWs();
+    }, jitter(state.backoff));
+  }
+  function openWs() {
+    closeWs();
+    adminJson('/api/admin/ws-ticket', { quiet: true }).then(function (r) {
+      if (!state.csrf || state.ws) return; // signed out meanwhile, or another connect got there first
+      // No ticket means no socket, so nothing else would ever try again
+      if (r.status !== 200 || !r.body.ticket) { scheduleWs(); return; }
       var ticket = r.body.ticket;
       var proto = location.protocol === 'https:' ? 'wss' : 'ws';
       var ws = new WebSocket(proto + '://' + location.host + '/ws');
@@ -640,14 +754,12 @@
         handleWs(m);
       });
       ws.addEventListener('close', function () {
+        if (state.ws !== ws) return; // one we closed ourselves: closeWs() has dealt with it
         setWsBadge('offline');
-        if (state.csrf) {
-          state.backoff = Math.min(60000, state.backoff * 2);
-          setTimeout(function () { if (state.csrf) openWs(); }, jitter(state.backoff));
-        }
+        scheduleWs();
       });
       ws.addEventListener('error', function () { try { ws.close(); } catch (e) {} });
-    }).catch(function () {});
+    }).catch(function () { scheduleWs(); });
   }
   function jitter(ms) { return Math.round(ms * (0.8 + Math.random() * 0.4)); }
 
@@ -659,6 +771,8 @@
         break;
       case 'auth_error':
         setWsBadge('public');
+        // A read-only socket is no use here: close it, and its close handler asks for a fresh ticket
+        if (state.ws) { try { state.ws.close(); } catch (e) {} }
         break;
       case 'telemetry_update':
         if (m.deviceId === state.deviceId) renderTelemetry(m.telemetry);
@@ -668,7 +782,7 @@
         if (m.deviceId === state.deviceId) setStatusBadge(m.status === 'online');
         break;
       case 'photo_added':
-        if (m.deviceId === state.deviceId) loadRoster(state.deviceId);
+        if (m.deviceId === state.deviceId) loadRoster(state.deviceId, true); // a push, not a click: no alert
         break;
       default:
         break;
@@ -689,6 +803,10 @@
       var p = $('admin-password').value;
       if (p) { login(p); $('admin-password').value = ''; setPasswordVisible(false); }
     });
+    // Esc must not dismiss the sign-in dialog: nothing else on the page can bring it back.
+    // (Chromium lets a second Esc through, so it also reopens if it closes while signed out.)
+    $('gate').addEventListener('cancel', function (e) { e.preventDefault(); });
+    $('gate').addEventListener('close', function () { if (!state.csrf) showGate(''); });
     $('pw-toggle').addEventListener('click', function () {
       setPasswordVisible($('admin-password').type === 'password');
       $('admin-password').focus();
@@ -723,10 +841,17 @@
       var h = parseFloat($('c-hum').value); if (!isNaN(h)) p.humidity = h;
       sendCommand('set_targets', p);
     });
+    // Start and Stop change what a live incubator is doing, so they ask first like the
+    // other one-way actions here.
     $('c-start').addEventListener('click', function () {
-      sendCommand('start_cycle', { day: parseInt($('c-day').value, 10) || 0, profile: $('c-profile').value });
+      var day = parseInt($('c-day').value, 10) || 0, profile = $('c-profile').value;
+      if (!window.confirm('Start a ' + profile + ' cycle at day ' + day + ' on this device?')) return;
+      sendCommand('start_cycle', { day: day, profile: profile });
     });
-    $('c-stop').addEventListener('click', function () { sendCommand('stop_cycle', {}); });
+    $('c-stop').addEventListener('click', function () {
+      if (!window.confirm('Stop the incubation cycle on this device?')) return;
+      sendCommand('stop_cycle', {});
+    });
     $('c-capture').addEventListener('click', function () {
       var p = { all: $('c-all').checked, upload: $('c-upload').checked };
       var e = parseInt($('c-eggid').value, 10); if (!isNaN(e)) p.eggId = e;

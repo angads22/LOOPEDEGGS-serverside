@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>eggOS · Admin</title>
-  <link rel="stylesheet" href="/css/hub.css" />
+  <link rel="stylesheet" href="/css/hub.css?v=2" />
 </head>
 <body>
   <header class="topbar">
@@ -27,15 +27,15 @@
   </header>
 
   <!-- Login gate (session cookie; nothing sensitive is stored in the browser) -->
-  <dialog id="gate">
+  <dialog id="gate" aria-labelledby="gate-title">
     <form id="gate-form" method="dialog">
-      <h2>Admin sign in</h2>
+      <h2 id="gate-title">Admin sign in</h2>
       <p class="muted">Enter the eggOS admin password. A secure session cookie is set; no token is stored in this browser.</p>
       <div class="pw-row">
-        <input id="admin-password" type="password" autocomplete="current-password" placeholder="admin password" />
+        <input id="admin-password" type="password" autocomplete="current-password" placeholder="admin password" aria-label="Admin password" />
         <button id="pw-toggle" class="btn btn-ghost btn-sm" type="button" aria-controls="admin-password" aria-pressed="false">Show</button>
       </div>
-      <p id="gate-error" class="error" hidden>Invalid credentials.</p>
+      <p id="gate-error" class="error" role="alert" hidden>Invalid credentials.</p>
       <div class="gate-actions">
         <button id="gate-connect" class="btn btn-primary" type="submit">Sign in</button>
       </div>
@@ -43,7 +43,7 @@
   </dialog>
 
   <!-- One-time device token, with a copy button (shown after pairing or rotating) -->
-  <dialog id="token-dialog" class="modal">
+  <dialog id="token-dialog" class="modal" aria-labelledby="token-title">
     <form method="dialog" class="modal-body">
       <h2 id="token-title">Device paired</h2>
       <p class="muted">Copy this token into the device now. It's shown only once.</p>
@@ -57,9 +57,10 @@
   </dialog>
 
   <!-- Revoking a device: an explicit choice, and Cancel really cancels -->
-  <dialog id="revoke-dialog" class="modal">
+  <dialog id="revoke-dialog" class="modal" aria-labelledby="revoke-title">
     <form method="dialog" class="modal-body">
-      <h2>Revoke this device?</h2>
+      <h2 id="revoke-title">Revoke this device?</h2>
+      <p id="revoke-device"></p>
       <p class="muted">It's disconnected right away and can't reconnect with its current token.</p>
       <div class="modal-actions">
         <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
@@ -225,7 +226,7 @@
       <div class="panel-head">
         <h2>Contacts</h2>
         <div class="row">
-          <input id="ct-search" type="text" placeholder="search name / email / subject / message" />
+          <input id="ct-search" type="text" placeholder="search name / email / subject / message" aria-label="Search contacts" />
           <button id="ct-search-btn" class="btn btn-ghost" type="button">Search</button>
           <button id="ct-csv" class="btn btn-ghost" type="button">Export CSV</button>
         </div>
@@ -257,6 +258,6 @@
     </section>
   </main>
 
-  <script src="/js/hub.js" defer></script>
+  <script src="/js/hub.js?v=2" defer></script>
 </body>
 </html>
