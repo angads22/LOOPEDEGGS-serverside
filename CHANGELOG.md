@@ -5,6 +5,12 @@ and eggOS, the incubator dashboard. Newest first.
 
 ## 2026
 
+### November 13: the website in one folder
+- Everything the website needs is now in web/: its images, icons and robots.txt moved
+  from public/ to web/static/, and its build puts them next to the pages. public/ in git
+  is eggOS only.
+- A README for the server and one for the website.
+
 ### November 13: audit fixes for the landing site
 - A deploy no longer takes the site down while it builds: the build goes into a staging
   folder and is swapped in at the end, and a failed build changes nothing. The previous

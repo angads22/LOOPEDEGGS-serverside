@@ -20,7 +20,9 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  publicDir: false,
+  // The site's images, icons and robots.txt, served as they are at /img, /proof, /favicon.ico
+  // and /robots.txt (copied into the build, then published next to the pages)
+  publicDir: "static",
   build: {
     outDir: fileURLToPath(new URL("./.stage", import.meta.url)),
     // npm run build clears the stage itself. Vite must never empty a folder for us: an
@@ -43,11 +45,9 @@ export default defineConfig({
     target: "es2020",
   },
   server: {
-    // `npm run dev` proxies data + legacy static paths to the running Express server
+    // `npm run dev` proxies the API (and the optional hero frames) to the running Express server
     proxy: {
       "/api": "http://127.0.0.1:3000",
-      "/img": "http://127.0.0.1:3000",
-      "/proof": "http://127.0.0.1:3000",
       "/seq": "http://127.0.0.1:3000",
     },
   },

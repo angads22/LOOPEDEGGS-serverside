@@ -8,7 +8,13 @@ data/*
 *.log
 .DS_Store
 
-# Built from web/ by `npm run build` (deploy.sh runs it); edit the sources in web/
+# Published into public/ by the website's build (`npm run build` in web/, which deploy.sh
+# runs); edit the sources in web/. img/, proof/, favicon.ico and robots.txt come from
+# web/static/.
+public/img/
+public/proof/
+public/favicon.ico
+public/robots.txt
 public/assets/
 public/index.html
 public/product.html
@@ -20,8 +26,6 @@ public/terms.html
 public/llms.txt
 public/llms-full.txt
 public/sitemap.xml
-web/.ssr/
-web/.stage/
 
 # Hero animation frames from web/scripts/make-hero-sequence.sh (large; the feature is off)
 public/seq/

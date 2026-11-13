@@ -23,7 +23,7 @@ last frame in between:
 ## 1. Keyframes (Nano Banana Pro)
 
 Use Gemini's image model (Nano Banana Pro) in the Gemini app, AI Studio or Google
-Flow. Attach `public/proof/product.jpg` as the reference for K1. For K2 to K5, attach
+Flow. Attach `static/proof/product.jpg` as the reference for K1. For K2 to K5, attach
 the previous keyframe and ask for an edit, so camera, light and background stay
 identical. Generate at 16:9.
 

@@ -1,0 +1,4 @@
+node_modules/
+# build stages (npm run build publishes into ../public, the server's folder)
+.stage/
+.ssr/

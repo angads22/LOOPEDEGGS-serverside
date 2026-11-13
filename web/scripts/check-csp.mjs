@@ -7,7 +7,11 @@ import { createHash } from "node:crypto"
 import { fileURLToPath } from "node:url"
 
 const webDir = fileURLToPath(new URL("..", import.meta.url))
-const server = await readFile(new URL("../../server.js", import.meta.url), "utf8")
+// web/ sits inside the server's folder, so server.js is one folder up
+const server = await readFile(new URL("../../server.js", import.meta.url), "utf8").catch(() => {
+  console.error("check-csp: ../server.js not found. Build the site from web/ inside the server's folder.")
+  process.exit(1)
+})
 const hash = (text) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`
 
 const missing = []

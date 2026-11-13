@@ -212,7 +212,8 @@ const full = `# LifeLoop\n\n> The complete text of loopedeggs.ca in one file, fo
 await writeFile(join(outDir, "llms-full.txt"), full)
 console.log(`llms-full.txt: ${(full.length / 1024).toFixed(1)} KB from ${fullText.length} pages`)
 
-// llms.txt is hand-written in web/llms.txt (Vite's publicDir is off); it is published next to llms-full.txt
+// llms.txt is hand-written in web/llms.txt (not in static/, so it stays next to the other text it
+// describes); it is published next to llms-full.txt
 await writeFile(join(outDir, "llms.txt"), await readFile(join(webDir, "llms.txt"), "utf8"))
 
 // sitemap.xml is hand-written in web/sitemap.xml too; the published copy tells search engines
