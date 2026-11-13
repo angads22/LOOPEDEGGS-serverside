@@ -1,7 +1,7 @@
 // Re-capture src/assets/hero-poster.webp after the 3D model changes: the poster is the
 // closed incubator exactly as the canvas first draws it. Needs puppeteer-core (any dir
 // that has it installed), /usr/bin/chromium and a GPU (the hero keeps the poster on
-// software WebGL); serve a build first (vite preview).
+// software WebGL); serve a build first (npm run preview).
 //   node scripts/hero-poster.mjs <dir-with-puppeteer-core> http://localhost:4173/ /tmp/poster.png
 //   python3 scripts/hero-poster-webp.py /tmp/poster.png src/assets/hero-poster.webp
 // (arguments: <dir-with-puppeteer-core> <url> <out.png>)

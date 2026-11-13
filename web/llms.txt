@@ -2,7 +2,7 @@
 
 > LifeLoop is an automated egg incubator for small-scale farms, built by three founders in Milton, Ontario. It candles, turns and monitors every egg inside a sealed chamber using built-in computer vision, so farmers hatch more chicks with less work. LifeLoop V3 is in development and isn't for sale yet; anyone can join the waitlist.
 
-LifeLoop won first place at the Ontario AGrobotics provincial finals (the first AgRobotics Ontario Challenge, held at the London Farm Show in March 2026), was one of six provincial finalists chosen to present at the Western Fair District Agricultural Showcase, and has filed a provisional patent. Open Spaces Farms in Ontario is a community partner.
+LifeLoop won first place at the Ontario AgRobotics provincial finals (the first AgRobotics Ontario Challenge, held at the London Farm Show in March 2026), was one of six provincial finalists chosen to present at the Western Fair District Agricultural Showcase, and has filed a provisional patent. Open Spaces Farms in Ontario is a community partner.
 
 ## What LifeLoop does
 

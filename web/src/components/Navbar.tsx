@@ -27,7 +27,8 @@ export function Navbar({ page }: { page: string }) {
   const isActive = (l: NavLink) =>
     l.page === page && (l.section ? l.section === visible : !sectionLinks.some((s) => s.section === visible))
 
-  // Light is the designed default; dark is opt-in and remembered (applied early by /theme.js)
+  // Light is the designed default; dark is opt-in and remembered (applied before first paint
+  // by the inline script in index.html and the other pages, which scripts/check-csp.mjs guards)
   const [dark, setDark] = useState(false)
   useEffect(() => setDark(document.documentElement.classList.contains("dark")), [])
   const toggleTheme = () => {

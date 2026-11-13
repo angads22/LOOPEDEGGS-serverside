@@ -1,5 +1,5 @@
 const items = [
-  { label: "1st place", text: "Ontario AGrobotics provincial finals" },
+  { label: "1st place", text: "Ontario AgRobotics provincial finals" },
   { label: "Top 6 in Ontario", text: "Western Fair District Agricultural Showcase" },
   { label: "Patent pending", text: "Provisional patent filed" },
   { label: "Community partner", text: "Open Spaces Farms, Ontario" },

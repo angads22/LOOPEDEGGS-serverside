@@ -67,6 +67,8 @@ function ContactForm() {
     setErrors(next)
     const firstInvalid = (["name", "email", "message"] as FieldName[]).find((f) => next[f])
     if (firstInvalid) {
+      // an earlier "Message sent!" or server error no longer applies
+      setStatus({ kind: "idle" })
       form.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)?.focus()
       return
     }

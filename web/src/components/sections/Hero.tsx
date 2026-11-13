@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   motion,
   useInView,
@@ -13,6 +13,7 @@ import { ArrowRight, Play, Trophy } from "lucide-react"
 
 import { ButtonLink } from "@/components/Button"
 import { CtaGlare } from "@/components/CtaGlare"
+import { ErrorBoundary } from "@/components/ErrorBoundary"
 import DecryptedText from "@/components/ui/decrypted-text"
 import { hasWebGL, SIDE_QUERY, slowConnection, whenStill } from "@/components/hero/env"
 import { scanOf, stageOf, type Stage } from "@/components/hero/timeline"
@@ -72,18 +73,6 @@ function Chapter({ progress, range, children }: { progress: MotionValue<number>;
       {children}
     </motion.div>
   )
-}
-
-/** If the 3D scene fails (its chunk didn't download, or the GPU refused a WebGL context),
- *  render nothing and leave the poster up, instead of the error taking down the page. */
-class KeepPoster extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
 }
 
 /** Still render of the 3D model: shown while three.js loads, and if WebGL is unavailable. */
@@ -247,8 +236,9 @@ export function Hero({
             )
           ) : (
             <>
+              {/* if the 3D scene fails, nothing is drawn here and the poster below stays up */}
               {build && (
-                <KeepPoster>
+                <ErrorBoundary>
                 <Suspense fallback={null}>
                   <IncubatorCanvas
                     progress={progress}
@@ -262,7 +252,7 @@ export function Hero({
                     onShown={() => setShown(true)}
                   />
                 </Suspense>
-                </KeepPoster>
+                </ErrorBoundary>
               )}
               {/* over the canvas until the scene has drawn its first frame, then it fades out */}
               <div className={cn("hero-poster-box pointer-events-none absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none", shown && "opacity-0")}>
@@ -283,7 +273,7 @@ export function Hero({
             >
               <p className="eyebrow flex items-center gap-2 text-[0.7rem] tracking-[0.08em] text-ink-muted min-[360px]:whitespace-nowrap sm:text-xs sm:tracking-[0.12em]">
                 <Trophy className="h-3.5 w-3.5 shrink-0 text-yolk" aria-hidden="true" />
-                1st place · Ontario AGrobotics finals
+                1st place · Ontario AgRobotics finals
               </p>
               <h1 className="mt-4 text-[clamp(2.2rem,9.6vw,2.9rem)] leading-[0.98] tracking-[-0.04em] text-on-ink side:mt-5 side:text-[min(clamp(2.6rem,5.4vw,4.75rem),9.5svh)]">
                 {title}

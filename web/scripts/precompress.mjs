@@ -1,11 +1,16 @@
 // Brotli-compresses the build's scripts and styles once, at the highest level, so the
 // server can send them about a fifth smaller than its on-the-fly compression (server.js
 // serves the .br file to browsers that accept it). Runs in `npm run build` straight after
-// the client build, which has already put pages naming these files in place.
+// the client build, on the staged build (web/.stage/assets), so the .br files are published
+// together with the files they belong to (scripts/publish.mjs).
+//   node scripts/precompress.mjs [assetsDir]
 import { readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { pathToFileURL } from "node:url"
 import { brotliCompressSync, constants } from "node:zlib"
 
-const dir = new URL("../../public/assets/", import.meta.url)
+// (the trailing slash makes the file names below resolve inside the folder)
+const dir = process.argv[2] ? pathToFileURL(resolve(process.argv[2]) + "/") : new URL("../.stage/assets/", import.meta.url)
 let raw = 0
 let packed = 0
 for (const name of readdirSync(dir)) {
@@ -18,7 +23,8 @@ for (const name of readdirSync(dir)) {
       [constants.BROTLI_PARAM_SIZE_HINT]: data.length,
     },
   })
-  // written aside and renamed in, so the running server never sends a half-written file
+  // written aside and renamed in, so a half-written file never carries the final name
+  // (the folder given may be one the server is reading)
   const tmp = new URL(`${name}.br.tmp`, dir)
   writeFileSync(tmp, br)
   renameSync(tmp, new URL(`${name}.br`, dir))

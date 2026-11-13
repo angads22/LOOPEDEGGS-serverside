@@ -1,7 +1,8 @@
-// Prerender every page into public/<file> so the HTML itself contains the content
-// (search engines, link previews, view-source, no-JS visitors). The browser then
-// hydrates it (see src/main.tsx). The built public/index.html is the template: the same
-// scripts and styles serve every page, only the <head> text and the markup differ.
+// Prerender every page into the staged build (web/.stage/<file>, which scripts/publish.mjs
+// then puts into public/) so the HTML itself contains the content (search engines, link
+// previews, view-source, no-JS visitors). The browser then hydrates it (see src/main.tsx).
+// The built index.html is the template: the same scripts and styles serve every page,
+// only the <head> text and the markup differ.
 // It also writes llms-full.txt, the whole site as plain text for AI assistants.
 import { readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
@@ -9,8 +10,9 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 
 const webDir = fileURLToPath(new URL("..", import.meta.url))
 const ssrDir = webDir + ".ssr"
-// A staging copy can be prerendered elsewhere: node scripts/prerender.mjs /path/to/index.html
-const indexPath = process.argv[2] ?? fileURLToPath(new URL("../../public/index.html", import.meta.url))
+// Everything is written next to the built index.html. Another build can be prerendered
+// by naming its index: node scripts/prerender.mjs /path/to/index.html
+const indexPath = process.argv[2] ?? fileURLToPath(new URL("../.stage/index.html", import.meta.url))
 const outDir = dirname(indexPath)
 const SITE = "https://loopedeggs.ca"
 // The same day stamp as __BUILD_DATE__ in vite.config.ts (the footer's "Updated" date);
@@ -34,7 +36,10 @@ if (!template.includes(placeholder)) throw new Error("prerender: #root placehold
 const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
 const shortTitle = (title) => title.replace(/ · LifeLoop$/, "")
 const ldScript = (data) => `<script type="application/ld+json">${JSON.stringify(data)}</script>\n  `
-const withLd = (html, ...nodes) => html.replace("</head>", nodes.map(ldScript).join("") + "</head>")
+// Page text goes in through replacer functions, here and below: in a plain replacement
+// string a "$" is special, so a price like "$1,499" in a title or description would
+// splice a piece of the template into the page.
+const withLd = (html, ...nodes) => html.replace("</head>", () => nodes.map(ldScript).join("") + "</head>")
 
 /** A WebPage node: the page's dates and authorship, which search and AI engines look for. */
 function webPageLd(page) {
@@ -70,14 +75,14 @@ function headFor(page) {
     ],
   }
   const head = template
-    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
-    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${description}$2`)
-    .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
-    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`)
-    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`)
-    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${description}$2`)
-    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`)
-    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${description}$2`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, (_m, a, b) => a + description + b)
+    .replace(/(<link rel="canonical" href=")[^"]*(")/, (_m, a, b) => a + url + b)
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, (_m, a, b) => a + url + b)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, (_m, a, b) => a + title + b)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, (_m, a, b) => a + description + b)
+    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, (_m, a, b) => a + title + b)
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, (_m, a, b) => a + description + b)
   return withLd(head, crumbs, webPageLd(page))
 }
 
@@ -185,7 +190,7 @@ for (const page of pageMeta) {
   // client-rendered boundary instead (Layout wraps <main> in one): stop the build
   if (markup.includes("<!--$!-->")) throw new Error(`prerender: ${page.path} failed to render on the server (empty Suspense boundary)`)
   const html = page.path === "/" ? withLd(template, webPageLd(page)) : headFor(page)
-  await writeFile(join(outDir, page.file), html.replace(placeholder, `<div id="root">${markup}</div>`))
+  await writeFile(join(outDir, page.file), html.replace(placeholder, () => `<div id="root">${markup}</div>`))
   console.log(`prerendered ${page.path} -> ${page.file} (${(markup.length / 1024).toFixed(1)} KB of markup)`)
   fullText.push(`## ${shortTitle(page.title)}\n${SITE + page.path}\n\n${pageText(markup)}`)
 }

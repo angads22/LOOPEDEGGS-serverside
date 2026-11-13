@@ -1,5 +1,5 @@
 """Downscale the captured poster PNG to the hero's 1092x1100 and save as WebP.
-usage: python3 -I poster-webp.py <in.png> <out.webp>
+usage: python3 -I scripts/hero-poster-webp.py <in.png> <out.webp>
 """
 import sys
 from PIL import Image

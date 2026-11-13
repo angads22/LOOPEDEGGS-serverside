@@ -1,7 +1,9 @@
 // DecryptedText: React Bits by David Haz (https://reactbits.dev), MIT + Commons Clause.
 // Copyright (c) 2026 David Haz. Full notice in web/THIRD_PARTY_NOTICES.md.
-// LifeLoop: one change. The screen-reader span uses Tailwind's sr-only class and carries the
+// LifeLoop: two changes. The screen-reader span uses Tailwind's sr-only class and carries the
 // final text; upstream styled it visibility:hidden, which removed it from the accessibility tree.
+// And the scramble on scrolling into view is skipped for visitors who ask for reduced motion
+// (it runs on a timer, which neither the CSS rule in index.css nor MotionConfig can stop).
 
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { motion } from 'motion/react';
@@ -316,6 +318,8 @@ export default function DecryptedText({
   /* View Observer */
   useEffect(() => {
     if (animateOn !== 'view' && animateOn !== 'inViewHover') return;
+    // LifeLoop: the text is already in its final form, so reduced motion just leaves it still
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const observerCallback = (entries: IntersectionObserverEntry[]) => {
       entries.forEach(entry => {

@@ -13,7 +13,7 @@ const steps = [
 
 const phases = [
   { label: "Incubation", days: "1–15", width: 71, className: "bg-primary text-primary-foreground" },
-  { label: "Development", days: "16–18", width: 14, className: "bg-leaf-bright text-ink" },
+  { label: "Development", days: "16–17", width: 14, className: "bg-leaf-bright text-ink" },
   { label: "Lockdown", days: "18–21", width: 15, className: "bg-yolk text-ink" },
 ]
 
@@ -99,7 +99,12 @@ export function HowItWorks() {
             </p>
           </div>
           <div className="relative mt-6">
-            <div className="flex h-11 overflow-hidden rounded-lg" role="img" aria-label="Incubation days 1 to 15, development days 16 to 18, lockdown days 18 to 21">
+            {/* the label carries the milestones too: from 768px up the ruler below is hidden from screen readers and the phone list is not shown */}
+            <div
+              className="flex h-11 overflow-hidden rounded-lg"
+              role="img"
+              aria-label="Incubation days 1 to 15, development days 16 to 17, lockdown days 18 to 21. Candling on days 3 and 10, hatch on day 21"
+            >
               {phases.map((p, i) => (
                 <div
                   key={p.label}
@@ -107,7 +112,7 @@ export function HowItWorks() {
                   className={cn("flex items-center px-3 text-xs font-semibold whitespace-nowrap", p.className)}
                 >
                   <span className="hidden md:inline">
-                    {p.label} <span className="font-mono font-normal opacity-80">{i === 0 ? `Days ${p.days}` : p.days}</span>
+                    {p.label} <span className="font-mono font-normal">{i === 0 ? `Days ${p.days}` : p.days}</span>
                   </span>
                 </div>
               ))}

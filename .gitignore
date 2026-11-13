@@ -21,6 +21,7 @@ public/llms.txt
 public/llms-full.txt
 public/sitemap.xml
 web/.ssr/
+web/.stage/
 
 # Hero animation frames from web/scripts/make-hero-sequence.sh (large; the feature is off)
 public/seq/

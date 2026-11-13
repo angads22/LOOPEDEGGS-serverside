@@ -23,7 +23,7 @@ const data: TimelineEntry[] = [
     title: "A real problem at a real farm",
     content: (
       <Entry photo={{ src: photos.farm640, w: 480, h: 640, alt: "Our community partner at Open Spaces Farms with one of their turkeys", caption: "Open Spaces Farms", position: "50% 18%" }}>
-        We visited <strong>Open Spaces Farms</strong> in Ontario to find real agricultural problems for the AGrobotics
+        We visited <strong>Open Spaces Farms</strong> in Ontario to find real agricultural problems for the AgRobotics
         competition. The candling problem stood out at once: the farm knew of no solution at a non-factory scale.
       </Entry>
     ),

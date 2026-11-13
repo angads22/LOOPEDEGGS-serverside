@@ -3,9 +3,11 @@ import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
-// The landing page is built straight into the Express server's static dir.
-// We own only ../public/index.html and ../public/assets/ — hub.html, img/, proof/
-// and the server's other files are left alone (emptyOutDir: false).
+// The landing page is built into web/.stage, never straight into the folder the Express
+// server is serving. The last step of `npm run build` (scripts/publish.mjs) puts the
+// finished build into ../public, so a build that fails leaves the live site as it was.
+// In ../public the build owns the seven .html pages, llms.txt, llms-full.txt, sitemap.xml
+// and assets/. hub.html, img/, proof/ and the server's other files are left alone.
 // Day the site was built, shown in the footer ("Updated …") and used for the sitemap.
 // npm run build sets BUILD_DATE once, so the client bundle, the server render and
 // scripts/prerender.mjs agree even when a build crosses midnight UTC.
@@ -20,10 +22,13 @@ export default defineConfig({
   },
   publicDir: false,
   build: {
-    outDir: fileURLToPath(new URL("../public", import.meta.url)),
+    outDir: fileURLToPath(new URL("./.stage", import.meta.url)),
+    // npm run build clears the stage itself. Vite must never empty a folder for us: an
+    // --outDir pointed at ../public would take the server's own files with it.
     emptyOutDir: false,
     assetsDir: "assets",
-    // Three pages: the landing page plus static legal pages
+    // Four inputs: the app shell (scripts/prerender.mjs turns it into the home, product,
+    // story and contact pages), the two static legal pages and the 404 page
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
@@ -44,7 +49,6 @@ export default defineConfig({
       "/img": "http://127.0.0.1:3000",
       "/proof": "http://127.0.0.1:3000",
       "/seq": "http://127.0.0.1:3000",
-      "/theme.js": "http://127.0.0.1:3000",
     },
   },
 })

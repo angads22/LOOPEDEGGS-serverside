@@ -3,14 +3,17 @@ import { ArrowRight } from "lucide-react"
 
 import { ButtonLink } from "@/components/Button"
 import { CtaGlare } from "@/components/CtaGlare"
+import { ErrorBoundary } from "@/components/ErrorBoundary"
 import DecryptedText from "@/components/ui/decrypted-text"
 import { founders } from "@/lib/photos"
 
 // A field of dots that leans away from the cursor (React Bits DotGrid, WebGL2). Loaded
-// after mount and only on screens with a mouse; phones keep the still CSS dot field.
+// after mount and only on screens with a mouse; phones keep the still CSS dot field, and
+// so does a screen where the grid fails to load.
 const DotGrid = lazy(() => import("@/components/ui/dot-grid"))
 
 const DOT_MASK = "[mask-image:radial-gradient(ellipse_75%_80%_at_62%_50%,black_30%,transparent_100%)]"
+const stillDots = <div aria-hidden="true" className={`absolute inset-0 -z-10 bg-[radial-gradient(circle,#26372A_1.25px,transparent_1.75px)] bg-[size:26px_26px] ${DOT_MASK}`} />
 
 /** How the Contact page opens: the headline, the two actions, and the three faces you'd be writing to. */
 export function ContactOpener() {
@@ -20,11 +23,13 @@ export function ContactOpener() {
   return (
     <section id="top" className="relative isolate overflow-hidden bg-ink text-on-ink">
       {grid ? (
-        <Suspense fallback={null}>
-          <DotGrid className={`absolute! inset-0 -z-10 ${DOT_MASK}`} dotSize={2.5} gap={26} baseColor="#26372A" activeColor="#7CC25A" proximity={150} strength={0.8} glow={0.4} intro clickShock />
-        </Suspense>
+        <ErrorBoundary fallback={stillDots}>
+          <Suspense fallback={null}>
+            <DotGrid className={`absolute! inset-0 -z-10 ${DOT_MASK}`} dotSize={2.5} gap={26} baseColor="#26372A" activeColor="#7CC25A" proximity={150} strength={0.8} glow={0.4} intro clickShock />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
-        <div aria-hidden="true" className={`absolute inset-0 -z-10 bg-[radial-gradient(circle,#26372A_1.25px,transparent_1.75px)] bg-[size:26px_26px] ${DOT_MASK}`} />
+        stillDots
       )}
       <div className="container-page pt-16">
         <div className="grid gap-12 py-14 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-24">

@@ -8,7 +8,9 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-  yolk: "bg-yolk text-ink hover:bg-yolk-hover",
+  // the focus ring is drawn inside the button, in ink: CtaGlare's wrapper is exactly the
+  // button's size and clips whatever is outside it, the usual outer ring included
+  yolk: "bg-yolk text-ink hover:bg-yolk-hover focus-visible:outline-ink focus-visible:-outline-offset-4",
   outline: "border border-foreground/15 text-foreground hover:bg-surface",
   "outline-ink": "border border-white/20 text-on-ink hover:bg-white/[0.06]",
 }

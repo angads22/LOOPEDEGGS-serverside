@@ -41,7 +41,7 @@ export const pages: PageDef[] = [
     file: "story.html",
     title: "Our story · LifeLoop",
     description:
-      "How three students from Milton, Ontario found a real problem at a real farm, built the LifeLoop incubator, and won first place at the Ontario AGrobotics finals.",
+      "How three students from Milton, Ontario found a real problem at a real farm, built the LifeLoop incubator, and won first place at the Ontario AgRobotics finals.",
     Component: StoryPage,
   },
   {
@@ -54,9 +54,10 @@ export const pages: PageDef[] = [
   },
 ]
 
-/** "/product", "/product/" and "/product.html" are the same page (and /index.html is the home page) */
+/** "/product", "/product/", "/product.html" and "/Product" are the same page (and /index.html is
+ *  the home page). The server answers an address in any case, so the browser has to agree. */
 export function normalizePath(pathname: string) {
-  const path = pathname.replace(/\.html$/, "").replace(/\/+$/, "")
+  const path = pathname.toLowerCase().replace(/\.html$/, "").replace(/\/+$/, "")
   return path === "" || path === "/index" ? "/" : path
 }
 

@@ -5,6 +5,19 @@ and eggOS, the incubator dashboard. Newest first.
 
 ## 2026
 
+### November 13: audit fixes for the landing site
+- A deploy no longer takes the site down while it builds: the build goes into a staging
+  folder and is swapped in at the end, and a failed build changes nothing. The previous
+  build's files stay for one more deploy, so pages open in a visitor's tab keep working.
+- Keyboard focus is visible on the yolk buttons and inside the green waitlist panel.
+- /Contact, /PRODUCT and other capitalised addresses show the right page.
+- A decoration that fails to load can no longer blank a whole page.
+- The 21-day cycle card gives day 18 to lockdown only, and screen readers now hear the
+  candling and hatch days.
+- The scrambling labels stay still for visitors who ask for reduced motion.
+- "AgRobotics" is spelled the organiser's way everywhere.
+- Site packages updated (React 19.3.1, Vite 6.4.6, Tailwind 4.3.5), audit clean.
+
 ### November 13: audit fixes for the server and eggOS
 - The server no longer stops on a malformed photo upload (multer 2), or on crafted
   WebSocket messages, odd command names or an unusual IPv6 address. Dependency audit clean.

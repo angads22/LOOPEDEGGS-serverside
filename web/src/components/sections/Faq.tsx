@@ -41,7 +41,7 @@ const faqs: Faq[] = [
   },
   {
     q: "Who's building LifeLoop?",
-    a: "Three founders from Milton, Ontario: Angad Sandha, Aarnav Sehgal and Graylon Wawrzyniak. LifeLoop won first place at the Ontario AGrobotics provincial finals.",
+    a: "Three founders from Milton, Ontario: Angad Sandha, Aarnav Sehgal and Graylon Wawrzyniak. LifeLoop won first place at the Ontario AgRobotics provincial finals.",
   },
 ]
 

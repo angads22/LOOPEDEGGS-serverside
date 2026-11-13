@@ -8,7 +8,8 @@ export function Waitlist() {
   return (
     <section id="waitlist" className="py-12 sm:py-16 lg:py-24">
       <div className="container-page">
-        <Reveal className="grid gap-10 rounded-2xl bg-brand print:break-inside-avoid px-6 py-12 text-on-brand sm:px-10 lg:grid-cols-12 lg:items-end lg:px-14 lg:py-16">
+        {/* --ring: the site's focus ring is this panel's own green, so inside it the ring is white */}
+        <Reveal className="grid gap-10 rounded-2xl bg-brand print:break-inside-avoid px-6 py-12 text-on-brand [--ring:var(--on-brand)] sm:px-10 lg:grid-cols-12 lg:items-end lg:px-14 lg:py-16">
           <div className="lg:col-span-8">
             <p className="eyebrow text-on-brand">Early access · LifeLoop V3</p>
             <h2 className="mt-5 text-[clamp(2.2rem,4.6vw,3.8rem)] tracking-[-0.035em] text-on-brand">Join the LifeLoop waitlist</h2>

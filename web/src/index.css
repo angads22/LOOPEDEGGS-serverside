@@ -61,8 +61,9 @@
   --ink-muted: oklch(0.742 0.027 139.8);           /* #A3B0A0 */
 }
 
-/* Dark theme (opt-in from the navbar toggle; remembered by /theme.js). Light sections
-   become deep green; the ink sections stay a shade darker so the rhythm survives.
+/* Dark theme (opt-in from the navbar toggle; the choice is kept in localStorage and applied
+   early by the inline script in index.html and the other pages). Light sections become
+   deep green; the ink sections stay a shade darker so the rhythm survives.
    Text pairings re-checked at 4.5:1 or better. Screen only: paper always gets the light design. */
 @media not print {
   :root.dark {
@@ -75,7 +76,7 @@
     --ring: #7cc25a;
     --primary: #6db54f;                              /* lighter green: readable as text on dark */
     --primary-hover: #7cc25a;
-    --primary-foreground: #0a130c;                   /* so buttons and the waitlist panel use dark text */
+    --primary-foreground: #0a130c;                   /* so text on the lighter green is dark (the waitlist panel has its own colours: --brand, --on-brand) */
     --gold: #e6b54a;
     --danger: #ff8a80;
   }

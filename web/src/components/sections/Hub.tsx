@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 
+import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { Reveal } from "@/components/Reveal"
 import { SectionHeader } from "@/components/SectionHeader"
 import { cn } from "@/lib/utils"
 
 // A faint grid of dots that leans away from the cursor (React Bits DotGrid, WebGL2).
-// Loaded after mount and only on screens with a mouse; it's decoration, so phones skip it.
+// Loaded after mount and only on screens with a mouse; it's decoration, so phones skip it,
+// and if it fails to load the section simply goes without (ErrorBoundary).
 const DotGrid = lazy(() => import("@/components/ui/dot-grid"))
 
 // Sample data for the preview (labelled as such in the UI): no performance claims
@@ -30,20 +32,22 @@ export function Hub() {
   return (
     <section id="hub" className="relative isolate overflow-hidden bg-ink py-16 text-on-ink sm:py-24 lg:py-32">
       {grid && (
-        <Suspense fallback={null}>
-          <DotGrid
-            className="absolute! inset-0 -z-10 [mask-image:radial-gradient(ellipse_80%_70%_at_50%_45%,black_35%,transparent_100%)]"
-            dotSize={2.5}
-            gap={26}
-            baseColor="#26372A"
-            activeColor="#7CC25A"
-            proximity={130}
-            strength={0.7}
-            glow={0.35}
-            intro={false}
-            clickShock={false}
-          />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={null}>
+            <DotGrid
+              className="absolute! inset-0 -z-10 [mask-image:radial-gradient(ellipse_80%_70%_at_50%_45%,black_35%,transparent_100%)]"
+              dotSize={2.5}
+              gap={26}
+              baseColor="#26372A"
+              activeColor="#7CC25A"
+              proximity={130}
+              strength={0.7}
+              glow={0.35}
+              intro={false}
+              clickShock={false}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
       <div className="container-page">
         <SectionHeader index="04" label="eggOS" title="Monitor every LifeLoop from one place" tone="ink">
