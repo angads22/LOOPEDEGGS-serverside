@@ -1,15 +1,12 @@
-import { Clock, Droplets, Snowflake, Thermometer } from "lucide-react"
-
 import { Reveal } from "@/components/Reveal"
 import { SectionHeader } from "@/components/SectionHeader"
 import { photos } from "@/lib/photos"
-import { cn } from "@/lib/utils"
 
 const effects = [
-  { icon: Thermometer, title: "Temperature spikes", text: "Opening the chamber causes rapid temperature swings that stress developing embryos." },
-  { icon: Droplets, title: "Humidity loss", text: "Humidity, critical for development, drops the moment the lid opens." },
-  { icon: Snowflake, title: "Worse in winter", text: "Cold ambient air amplifies fluctuations, making winter incubation especially high-risk." },
-  { icon: Clock, title: "Time consuming", text: "Manual candling, turning, and monitoring consume hours of a farmer's valuable time." },
+  { title: "Temperature spikes", text: "Opening the chamber swings the temperature and stresses the embryos." },
+  { title: "Humidity loss", text: "Humidity drops the moment the lid opens." },
+  { title: "Worse in winter", text: "Cold air makes every swing bigger." },
+  { title: "Time consuming", text: "Candling, turning and checking by hand take hours." },
 ]
 
 export function Problem() {
@@ -17,8 +14,7 @@ export function Problem() {
     <section id="problem" className="py-16 sm:py-24 lg:py-32">
       <div className="container-page">
         <SectionHeader index="01" label="The problem" title="The silent killer of hatch rates">
-          Every time an incubator opens, its controlled environment swings, harming developing embryos. It's a quiet,
-          overlooked problem that's cost small farmers hatch rates and hours of labour for decades.
+          Every time an incubator opens, its controlled environment swings, harming developing embryos.
         </SectionHeader>
 
         <div className="mt-10 grid gap-10 sm:mt-16 lg:grid-cols-12 lg:gap-12">
@@ -40,20 +36,15 @@ export function Problem() {
           <div className="lg:col-span-7">
             <Reveal>
               <h3 className="text-2xl">Candling requires opening</h3>
-              <p className="mt-3 text-lg text-muted-foreground">
-                To check development, farmers open the incubator and candle each egg by hand, then pull any non-viable
-                ones before rot spreads to the batch. But every open disrupts the carefully controlled environment inside.
-              </p>
+              <p className="mt-3 text-lg text-muted-foreground">Farmers open the incubator and candle each egg by hand to pull the duds.</p>
             </Reveal>
+            {/* what each opening costs, as a ruled list */}
             <Reveal>
-              <dl className="mt-10 grid border-t sm:grid-cols-2">
-                {effects.map((e, i) => (
-                  <div key={e.title} className={cn("border-b py-6 sm:pr-6", i % 2 === 1 && "sm:border-l sm:pl-6")}>
-                    <dt className="flex items-center gap-2.5 font-semibold">
-                      <e.icon className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                      {e.title}
-                    </dt>
-                    <dd className="mt-2 text-[0.95rem] text-muted-foreground">{e.text}</dd>
+              <dl className="mt-8 border-t sm:mt-10">
+                {effects.map((e) => (
+                  <div key={e.title} className="grid gap-1 border-b py-4 sm:grid-cols-[11.5rem_1fr] sm:gap-6 sm:py-5">
+                    <dt className="font-semibold">{e.title}</dt>
+                    <dd className="text-muted-foreground">{e.text}</dd>
                   </div>
                 ))}
               </dl>
