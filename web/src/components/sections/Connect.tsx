@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
-import { ArrowUpRight, CircleDollarSign, Compass, LoaderCircle, Network } from "lucide-react"
+import { ArrowUpRight, LoaderCircle } from "lucide-react"
 
 import { buttonClasses } from "@/components/Button"
 import { Reveal } from "@/components/Reveal"
@@ -8,9 +8,9 @@ import { INSTAGRAM_URL } from "@/lib/photos"
 import { cn } from "@/lib/utils"
 
 const seeking = [
-  { icon: CircleDollarSign, title: "Funding", text: "Seed funding to accelerate LifeLoop V3 development, manufacturing, and go-to-market strategy." },
-  { icon: Compass, title: "Strategic guidance", text: "Experienced advisors in agriculture, hardware, and deep-tech startups to guide our path to market." },
-  { icon: Network, title: "Industry connections", text: "Introductions to farmers, agricultural co-ops, distributors, and key players in small-scale agriculture." },
+  { title: "Funding", text: "Seed funding for LifeLoop V3 development and manufacturing." },
+  { title: "Strategic guidance", text: "Advisors with experience in agriculture, hardware or deep-tech startups." },
+  { title: "Industry connections", text: "Introductions to farmers, co-ops and distributors in small-scale agriculture." },
 ]
 
 type FieldName = "name" | "email" | "message"
@@ -168,17 +168,22 @@ export function Connect() {
     <section id="invest" className="border-t py-16 sm:py-24 lg:py-32">
       <div className="container-page">
         <SectionHeader index="01" label="Get involved" title="Help bring LifeLoop V3 to market">
-          V3 is in active development. Three things would move it fastest: funding, experienced advice and the right introductions.
+          V3 is in active development. Three things would move it fastest.
         </SectionHeader>
 
-        <Reveal className="mt-10 grid border-t sm:mt-14 md:grid-cols-3">
-          {seeking.map((s, i) => (
-            <div key={s.title} className={cn("border-b py-7 md:border-b-0 md:pr-8", i > 0 && "md:border-l md:pl-8")}>
-              <s.icon className="h-5 w-5 text-primary" strokeWidth={1.75} aria-hidden="true" />
-              <h3 className="mt-4 text-xl">{s.title}</h3>
-              <p className="mt-2 text-muted-foreground">{s.text}</p>
-            </div>
-          ))}
+        {/* the three asks, as a ruled list */}
+        <Reveal>
+          <dl className="mt-10 border-t sm:mt-14">
+            {seeking.map((s, i) => (
+              <div key={s.title} className="grid grid-cols-[2.25rem_1fr] gap-y-1 border-b py-5 md:grid-cols-[3rem_16rem_1fr] md:items-baseline md:gap-x-6 md:py-6">
+                <span aria-hidden="true" className="pt-1 font-mono text-sm text-primary md:pt-0">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <dt className="text-xl font-semibold tracking-tight">{s.title}</dt>
+                <dd className="col-start-2 text-muted-foreground md:col-start-3">{s.text}</dd>
+              </div>
+            ))}
+          </dl>
         </Reveal>
 
         <div className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-12 lg:gap-12">
