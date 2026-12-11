@@ -46,12 +46,22 @@ faint green studio light under the 3D model.
 
 - `container-page`: max width 76rem, side padding `clamp(1.25rem, 4.5vw, 2.5rem)`.
 - Sections: `py-16 sm:py-24 lg:py-32`, separated by a top hairline (`border-t`).
-- Section header (`SectionHeader`): mono index and label ("03 ── How it works"), title
-  left, optional lede right on desktop.
+- Section header (`SectionHeader`): mono index and label ("03 ── How it works"), a title
+  and at most one short line. Three arrangements, so a page doesn't repeat one template
+  all the way down: `split` (title left, line right on desktop), `stack` (the line under
+  the title) and `aside` (a side column beside the content, as in the FAQ). Don't add a
+  fourth.
 - Grids are divided by 1px hairlines (`gap-px bg-border` on a rounded container), not
   spaced-out shadowed cards. Corners: 0.875rem cards, 10px buttons. No pills.
 - Photos are real, with a mono caption ("Fig. 03 · First place, Ontario"), `rounded-xl`
-  with a hairline border. Always set width/height and alt text.
+  with a hairline border. Always set width/height and alt text. No stock photos, no
+  generated images, and nothing drawn to look like a photo. `static/proof/eggs.jpg` and
+  `ducklings.jpg` stay off the site until someone confirms where they came from. The
+  candling photo shows another maker's incubator: keep it small.
+- One wide photo band per page (`PhotoBand`), between two sections. Edge to edge only
+  when the photo stays sharp at 1440px wide (the founders on Home: an 1800px original);
+  otherwise it keeps to the content column (the prototype on Product: 1350px).
+- A photo appears once on a page.
 - Phones first: check 360, 390 and 430px wide, plus a phone held sideways.
 
 ## Components
@@ -60,8 +70,22 @@ faint green studio light under the 3D model.
   Variants: `yolk` (the one main action: join the waitlist), `primary` (green, forms),
   `outline` (light) and `outline-ink` (dark). Never more than two side by side.
 - **Eyebrow labels**: mono uppercase, used for indexes, captions, statuses and data.
-- **eggOS mockup** (the dashboard, called "the LifeLoop Hub" until October 17, 2026): always
-  labelled "Sample data", never shows performance claims.
+- **eggOS screens** (`sections/Hub.tsx`): real screenshots of eggOS, the incubator's own
+  software, at phone size in plain hairline frames on ink. No drawn dashboards, no phone
+  bezels, no made-up numbers. They come from a copy running with a simulated incubator, and
+  the caption says so. Before using one, check it shows no address, host name or Wi-Fi name.
+  (Until December 2026 this was a drawn mock with sample data; the dashboard was called
+  "the LifeLoop Hub" until October 17, 2026.)
+- **Hatch ruler** (`sections/HowItWorks.tsx`): 21 day blocks drawn the way eggOS draws its
+  own ruler: a square pip on candling days (7, 14, 18), hatching from lockdown (day 18),
+  hatch day (21) standing tall. Static. The days are the chicken settings in eggOS
+  (`eggos/profiles.py`); the FAQ and `llms.txt` repeat them, so change all three together.
+- **Labelled figure** (`IncubatorFigure`): one still of the site's own 3D model, opened up,
+  with thin leader lines and mono labels that reuse the hero's part names. The caption says
+  it is a render. Real photos never carry part labels. `scripts/incubator-figure.mjs` and
+  `.py` remake the still when the model changes.
+- **Lists** of short points (what an opening costs, what we are looking for) are ruled
+  rows, not icon boxes.
 - **Icons**: Lucide, 1.75 stroke, `text-primary`, decorative ones `aria-hidden`.
 
 ## Motion
@@ -71,11 +95,10 @@ resealing) is the centrepiece. Everything else stays quiet:
 
 - Lenis smooth wheel scrolling on desktop; phones scroll natively.
 - One scroll-linked statement (word by word) in the Solution section.
-- One explanatory scrub: the day marker on the 21-day cycle card.
 - Chapter labels in the hero decode like a scanner readout.
 - Story's photo tiles develop in behind a scan line on load, then parallax a little on
   scroll; Contact's dot field leans away from the cursor (phones get a still dot pattern).
-- A light sweep across yolk buttons on hover; a faint dot grid behind the eggOS mock.
+- A light sweep across yolk buttons on hover; a faint dot grid behind the eggOS screens.
 - Nothing else fades, slides or counts up on scroll.
 
 Every effect switches off for `prefers-reduced-motion`. Heavy pieces (three.js, GSAP,
@@ -101,10 +124,12 @@ Four short pages instead of one long one (since October 17, 2026). `src/pages/in
 lists them; `scripts/prerender.mjs` renders each into its own HTML file in `public/`,
 and `server.js` serves it at the clean URL:
 
-- `/` Home: the hero scroll story, the recognition strip, the pitch video, the proof
-  photos, "Go deeper" links to the other pages, and the waitlist panel.
+- `/` Home: the hero scroll story, the recognition strip, the founders in one wide photo,
+  the pitch video, the proof (the award photo, the news coverage, the patent receipt),
+  "Go deeper" links to the other pages, each with a photo, and the waitlist panel.
 - `/product`: the incubator's scroll story again (own headline: "Built to stay shut for
-  21 days"), then the problem, the solution, how it works, the eggOS preview, FAQ, waitlist.
+  21 days"), then the problem, the solution (one labelled figure), a photo of the
+  prototype, how a hatch runs (the hatch ruler), real eggOS screens, FAQ, waitlist.
 - `/story`: the timeline and the team, then the waitlist.
 - `/contact`: get involved (funding, advice, introductions) and the contact form.
 
@@ -119,8 +144,10 @@ waitlist button; the footer carries the section-level links (including eggOS).
 
 ## Copy
 
-Short, specific and human. No em dashes. No vague hero lines, fake metrics, fake
-reviews, emojis or "made with AI" tags. Say what LifeLoop does: it candles, turns and
+Short, specific and human. Each section gets a title and at most one short line. No em
+dashes. No vague hero lines, fake metrics, fake reviews, emojis or "made with AI" tags.
+Don't state a fact, number, price or date the team hasn't published; hatch facts come from
+the incubator's own settings (`eggos/profiles.py` in eggOS). Say what LifeLoop does: it candles, turns and
 sorts every egg inside a sealed chamber. The dashboard and app are called eggOS: lowercase
 e, capital OS, even at the start of a sentence (the mono eyebrow uppercases it, which is
 fine). The address stays loopedeggs.ca/hub.
@@ -130,4 +157,7 @@ fine). The address stays loopedeggs.ca/hub.
 Blurred colour blobs, paper grain, tilted polaroids with tape, handwriting fonts and
 arrows, wavy dividers, marquees, rotating hero words, magnetic buttons, pill buttons,
 a floating pill navbar, and every element fading in on scroll. These were tried and
-rejected as looking "vibe coded".
+rejected as looking "vibe coded". The same goes for gradient text, glass panels, floating
+drop-shadow cards, hover-scale effects, icon-in-a-box feature grids, rows of big numbers,
+drawn dashboards with sample data, and several headings in a row with the same clipped
+"X. Y. Z." rhythm ("Set it. Forget it." is the slogan and stays where it is).

@@ -28,4 +28,8 @@ npm run build      # check-csp, typecheck, build, brotli, prerender, publish int
   one, `scripts/check-csp.mjs` stops the build and prints the hash to add to `server.js`.
 - `static/` holds the images, icons and robots.txt served as they are. Photos used by components
   are imported from `src/assets/` so they get hashed names.
+- Two pictures are stills of the hero's 3D model and must be remade when it changes: the
+  hero poster (`scripts/hero-poster.mjs`) and the labelled figure in the Solution section
+  (`scripts/incubator-figure.mjs`). The eggOS screens on the product page are real
+  screenshots; `src/components/sections/Hub.tsx` says how they were taken.
 - Style rules are in `DESIGN.md`. Third-party code notices are in `THIRD_PARTY_NOTICES.md`.
