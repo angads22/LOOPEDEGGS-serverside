@@ -37,21 +37,6 @@ export function Solution() {
           </dl>
         </Reveal>
 
-        <Reveal>
-          <dl className="mt-6 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
-            {[
-              ["Chamber opens", "0"],
-              ["Days hands-off", "21"],
-              ["Automated", "100%"],
-            ].map(([label, value]) => (
-              <div key={label} className="flex items-baseline justify-between gap-4 bg-background px-6 py-4 sm:block sm:px-7 sm:py-6">
-                <dt className="eyebrow whitespace-nowrap text-muted-foreground">{label}</dt>
-                <dd className="text-3xl font-semibold tracking-tight sm:mt-2 sm:text-4xl">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Reveal>
-
         <Reveal className="mt-6">
           <figure className="overflow-hidden rounded-2xl border bg-background">
             <img
