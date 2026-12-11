@@ -58,9 +58,16 @@ const jsonLd = {
 export function Faq() {
   return (
     <section id="faq" className="border-t py-16 sm:py-24 lg:py-32">
-      <div className="container-page">
-        <SectionHeader index="05" label="FAQ" title="Questions, answered" />
-        <div className="mt-10 border-t sm:mt-14 lg:ml-[calc(5/12*100%)]">
+      {/* desktop: the title and one line in a side column, the questions beside it */}
+      <div className="container-page grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <SectionHeader index="05" label="FAQ" title="Common questions" layout="aside" className="lg:col-span-4">
+          Not answered here?{" "}
+          <a href="/contact#contact" className="text-primary underline underline-offset-2">
+            Send us a message
+          </a>
+          .
+        </SectionHeader>
+        <div className="border-t lg:col-span-8">
           {faqs.map((f) => (
             <details key={f.q} className="group border-b">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-lg font-semibold tracking-tight marker:hidden [&::-webkit-details-marker]:hidden">
