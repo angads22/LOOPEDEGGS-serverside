@@ -2,7 +2,6 @@ import { IncubatorFigure } from "@/components/IncubatorFigure"
 import { Reveal } from "@/components/Reveal"
 import { SectionHeader } from "@/components/SectionHeader"
 import { ScrollReveal } from "@/components/ui/scroll-reveal"
-import { photos, srcSets } from "@/lib/photos"
 import { cn } from "@/lib/utils"
 
 const promises = [
@@ -12,7 +11,7 @@ const promises = [
 
 export function Solution() {
   return (
-    <section id="solution" className="border-t bg-surface py-16 sm:py-24 lg:py-32">
+    <section id="solution" className="border-t bg-surface pt-16 pb-12 sm:pt-24 sm:pb-16 lg:pt-32 lg:pb-20">
       <div className="container-page">
         <SectionHeader index="02" label="The solution" title="LifeLoop automates everything" layout="stack">
           Every job that meant opening the incubator now happens inside the sealed chamber.
@@ -35,26 +34,6 @@ export function Solution() {
               </div>
             ))}
           </dl>
-        </Reveal>
-
-        <Reveal className="mt-6">
-          <figure className="overflow-hidden rounded-2xl border bg-background">
-            <img
-              src={photos.product1200}
-              srcSet={srcSets.product}
-              sizes="(min-width: 1280px) 1216px, 100vw"
-              width={1200}
-              height={960}
-              loading="lazy"
-              decoding="async"
-              alt="The LifeLoop prototype: green incubator chamber with clear dome and onboard control panel"
-              className="aspect-[4/3] w-full object-cover sm:aspect-[16/9]"
-            />
-            <figcaption className="eyebrow flex justify-between gap-4 border-t px-5 py-3 text-muted-foreground">
-              <span>Fig. 03 · The current LifeLoop prototype</span>
-              <span className="hidden sm:inline">V3 in development</span>
-            </figcaption>
-          </figure>
         </Reveal>
 
         <Reveal className="mt-14 max-w-4xl sm:mt-20">
