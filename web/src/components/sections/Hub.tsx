@@ -64,7 +64,7 @@ export function Hub() {
       )}
       <div className="container-page">
         <SectionHeader index="04" label="eggOS" title="eggOS runs on the incubator itself" tone="ink">
-          It opens on a phone, with or without Wi-Fi. Accounts are at{" "}
+          It opens on a phone with or without Wi-Fi, and accounts are at{" "}
           <a href="/hub" className="text-on-ink underline decoration-white/30 underline-offset-4 hover:decoration-leaf-bright">
             loopedeggs.ca/hub
           </a>

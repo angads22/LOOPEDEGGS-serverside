@@ -168,7 +168,7 @@ export function Connect() {
     <section id="invest" className="border-t py-16 sm:py-24 lg:py-32">
       <div className="container-page">
         <SectionHeader index="01" label="Get involved" title="Help bring LifeLoop V3 to market">
-          V3 is in active development. Three things would move it fastest.
+          V3 is in development, and three things would move it fastest.
         </SectionHeader>
 
         {/* the three asks, as a ruled list */}
