@@ -49,17 +49,16 @@ export function Problem() {
                 ))}
               </dl>
             </Reveal>
+            <Reveal className="mt-12 sm:mt-14">
+              <figure className="border-l-2 border-primary pl-6">
+                <blockquote className="text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
+                  “There are no solutions to this problem on the market at a non factory-farm scale.”
+                </blockquote>
+                <figcaption className="eyebrow mt-4 text-muted-foreground">Open Spaces Farms · Ontario community farm</figcaption>
+              </figure>
+            </Reveal>
           </div>
         </div>
-
-        <Reveal className="mt-14 grid sm:mt-20 lg:grid-cols-12 lg:gap-12">
-          <figure className="border-l-2 border-primary pl-6 lg:col-span-7 lg:col-start-6">
-            <blockquote className="text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
-              “There are no solutions to this problem on the market at a non factory-farm scale.”
-            </blockquote>
-            <figcaption className="eyebrow mt-4 text-muted-foreground">Open Spaces Farms · Ontario community farm</figcaption>
-          </figure>
-        </Reveal>
       </div>
     </section>
   )
