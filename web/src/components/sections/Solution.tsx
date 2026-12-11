@@ -1,41 +1,40 @@
-import { Egg, Lock, RefreshCw, ScanEye, ShieldCheck, Smartphone } from "lucide-react"
-
+import { IncubatorFigure } from "@/components/IncubatorFigure"
 import { Reveal } from "@/components/Reveal"
 import { SectionHeader } from "@/components/SectionHeader"
 import { ScrollReveal } from "@/components/ui/scroll-reveal"
 import { photos, srcSets } from "@/lib/photos"
+import { cn } from "@/lib/utils"
 
 const promises = [
-  { n: "01", title: "Improve hatch rates", text: "A sealed, perfectly stable chamber means fewer lost embryos, and more eggs reaching hatch day." },
-  { n: "02", title: "Reduce labour", text: "Candling, turning, dud removal, and monitoring all run themselves, reclaiming the hours incubation used to cost." },
-]
-
-const features = [
-  { icon: ScanEye, title: "Computer vision candling", text: "Built-in cameras analyze each egg's development on schedule, with zero chamber exposure." },
-  { icon: ShieldCheck, title: "Automated dud removal", text: "Non-viable eggs are found and removed automatically, before rot can reach the healthy batch." },
-  { icon: Egg, title: "Egg tracking", text: "Every egg is tracked individually, so you can follow each embryo's progress." },
-  { icon: RefreshCw, title: "Auto-turning", text: "Eggs turn automatically at the right intervals, keeping the embryo from sticking to the shell." },
-  { icon: Lock, title: "Lockdown phase", text: "The final days are managed automatically, with conditions tuned for hatching, completely hands-off." },
-  { icon: Smartphone, title: "eggOS app", text: "Monitor your whole flock from your phone through eggOS, with real-time updates, alerts, and cycle insights." },
+  { n: "01", title: "Improve hatch rates", text: "A sealed chamber stays stable, so more eggs reach hatch day." },
+  { n: "02", title: "Reduce labour", text: "Candling, turning, dud removal and monitoring run themselves." },
 ]
 
 export function Solution() {
   return (
     <section id="solution" className="border-t bg-surface py-16 sm:py-24 lg:py-32">
       <div className="container-page">
-        <SectionHeader index="02" label="The solution" title="LifeLoop automates everything">
-          Every task that once meant opening the incubator now happens inside the sealed chamber, automatically,
-          delivering on two simple promises.
+        <SectionHeader index="02" label="The solution" title="LifeLoop automates everything" layout="stack">
+          Every job that meant opening the incubator now happens inside the sealed chamber.
         </SectionHeader>
 
-        <Reveal className="mt-10 grid gap-px overflow-hidden rounded-2xl border bg-border sm:mt-16 md:grid-cols-2">
-          {promises.map((p) => (
-            <div key={p.n} className="bg-background p-6 sm:p-8 lg:p-12">
-              <p className="eyebrow text-primary">Promise {p.n}</p>
-              <h3 className="mt-5 text-[clamp(1.9rem,3.2vw,2.75rem)] tracking-[-0.035em] sm:mt-8">{p.title}</h3>
-              <p className="mt-3 max-w-md text-[1.0625rem] text-muted-foreground sm:mt-4 sm:text-lg">{p.text}</p>
-            </div>
-          ))}
+        <Reveal className="mt-10 sm:mt-14">
+          <IncubatorFigure fig="Fig. 02" />
+        </Reveal>
+
+        {/* the two promises, as a ruled statement */}
+        <Reveal>
+          <dl className="mt-10 grid border-y sm:mt-14 md:grid-cols-2">
+            {promises.map((p, i) => (
+              <div key={p.n} className={cn("grid grid-cols-[2.25rem_1fr] py-7 md:py-9", i === 0 ? "md:pr-10" : "border-t md:border-t-0 md:border-l md:pl-10")}>
+                <dt className="contents">
+                  <span className="pt-[0.45em] font-mono text-sm text-primary">{p.n}</span>
+                  <span className="text-[clamp(1.6rem,2.6vw,2.25rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{p.title}</span>
+                </dt>
+                <dd className="col-start-2 mt-3 max-w-md text-[1.0625rem] text-muted-foreground sm:text-lg">{p.text}</dd>
+              </div>
+            ))}
+          </dl>
         </Reveal>
 
         <Reveal>
@@ -67,26 +66,11 @@ export function Solution() {
               className="aspect-[4/3] w-full object-cover sm:aspect-[16/9]"
             />
             <figcaption className="eyebrow flex justify-between gap-4 border-t px-5 py-3 text-muted-foreground">
-              <span>Fig. 02 · The current LifeLoop prototype</span>
+              <span>Fig. 03 · The current LifeLoop prototype</span>
               <span className="hidden sm:inline">V3 in development</span>
             </figcaption>
           </figure>
         </Reveal>
-
-        <div className="mt-14 sm:mt-20">
-          <p className="eyebrow text-muted-foreground">Inside every LifeLoop</p>
-          <Reveal className="mt-6 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f) => (
-              <div key={f.title} className="flex gap-4 bg-background p-5 sm:block sm:p-7">
-                <f.icon className="mt-1 h-5 w-5 shrink-0 text-primary sm:mt-0" strokeWidth={1.75} aria-hidden="true" />
-                <div>
-                  <h3 className="text-lg tracking-tight sm:mt-5">{f.title}</h3>
-                  <p className="mt-1.5 text-[0.95rem] text-muted-foreground sm:mt-2">{f.text}</p>
-                </div>
-              </div>
-            ))}
-          </Reveal>
-        </div>
 
         <Reveal className="mt-14 max-w-4xl sm:mt-20">
           {/* the one statement that reads itself in as you scroll */}
