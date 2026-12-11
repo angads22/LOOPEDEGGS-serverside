@@ -25,10 +25,11 @@ def smooth(t):
     return t * t * (3 - 2 * t)
 
 
-xs = np.linspace(0, 1, w)[None, :]
-ys = np.linspace(0, 1, h)[:, None]
-# 1 in the middle of the picture, falling to 0 at its edges
-keep = smooth(np.minimum(xs, 1 - xs) / 0.24) * smooth(np.minimum(ys, 1 - ys) / 0.14)
+xs = np.linspace(-1, 1, w)[None, :]
+ys = np.linspace(-1, 1, h)[:, None]
+# 1 in the middle of the picture, falling away as an oval to 0 where it touches the edges
+# (a fade along each edge instead left the glow looking like a soft box around the model)
+keep = smooth((1 - np.sqrt(xs * xs + (ys - 0.04) ** 2)) / 0.6)
 d = a - ink
 # the background glow: a little lighter than ink, never darker, never as bright as the model
 glow = np.clip((18 - d.max(axis=2)) / 6, 0, 1) * (d.min(axis=2) >= -1.5)
