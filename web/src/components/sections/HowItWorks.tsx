@@ -21,7 +21,8 @@ const hatch = "bg-[repeating-linear-gradient(135deg,transparent_0_2.5px,var(--ba
 
 /** The hatch ruler: one block per day, drawn the way the incubator's own Status screen
  *  draws it (eggOS, web/static/app.css: .ruler). A square pip marks a candling day,
- *  lockdown is hatched and hatch day stands tall. Nothing moves. */
+ *  lockdown is hatched and hatch day stands tall, in the brighter green (--hatch-day in
+ *  index.css, so it stays the brighter one in the dark theme too). Nothing moves. */
 function HatchRuler() {
   return (
     <figure className="mt-10 lg:mt-16 lg:border-t lg:pt-8 print:break-inside-avoid">
@@ -37,7 +38,7 @@ function HatchRuler() {
               key={d}
               className={cn(
                 "relative rounded-[1.5px]",
-                d === DAYS ? "-my-1 bg-leaf" : "bg-primary",
+                d === DAYS ? "-my-1 bg-(--hatch-day)" : "bg-brand",
                 d >= LOCKDOWN && d < DAYS && hatch,
                 CANDLING.includes(d) && "before:absolute before:-top-3.5 before:left-1/2 before:size-[7px] before:-translate-x-1/2 before:border-[1.5px] before:border-gold before:bg-yolk sm:before:-top-4 sm:before:size-2"
               )}
@@ -60,13 +61,13 @@ function HatchRuler() {
           </span>
         </li>
         <li className="flex items-center gap-2.5">
-          <i aria-hidden="true" className={cn("block h-2.5 w-3.5 shrink-0 rounded-[1.5px] bg-primary", hatch)} />
+          <i aria-hidden="true" className={cn("block h-2.5 w-3.5 shrink-0 rounded-[1.5px] bg-brand", hatch)} />
           <span>
             Lockdown <span className="text-foreground">from day {LOCKDOWN}</span>
           </span>
         </li>
         <li className="flex items-center gap-2.5">
-          <i aria-hidden="true" className="block h-3 w-[5px] shrink-0 rounded-[1.5px] bg-leaf" />
+          <i aria-hidden="true" className="block h-3 w-[5px] shrink-0 rounded-[1.5px] bg-(--hatch-day)" />
           <span>
             Hatch <span className="text-foreground">day {DAYS}</span>
           </span>

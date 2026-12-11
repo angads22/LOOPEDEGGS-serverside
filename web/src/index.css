@@ -52,7 +52,8 @@
   --gold: oklch(0.504 0.107 70.7);                 /* #8A5806, yolk-family text */
 
   --danger: #b3261e;                               /* form errors */
-  --brand: #2f7a28;                                /* waitlist panel: brand green in both themes */
+  --brand: #2f7a28;                                /* waitlist panel, hatch ruler days: brand green in both themes */
+  --hatch-day: var(--leaf);                        /* hatch ruler: the day that stands tall */
   --on-brand: #ffffff;
 
   --ink: oklch(0.175 0.02 150.8);                  /* #0A130C dark sections */
@@ -78,6 +79,7 @@
     --primary-hover: #7cc25a;
     --primary-foreground: #0a130c;                   /* so text on the lighter green is dark (the waitlist panel has its own colours: --brand, --on-brand) */
     --gold: #e6b54a;
+    --hatch-day: var(--leaf-bright);
     --danger: #ff8a80;
   }
 }

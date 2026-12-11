@@ -65,7 +65,9 @@ export function IncubatorFigure({ fig }: { fig: string }) {
           loading="lazy"
           decoding="async"
           alt="The LifeLoop incubator opened up: the lid with its control panel lifted off, the clear dome under it, and eight eggs on the tray in the green base, with a small bin on the front"
-          className="absolute inset-y-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
+          // the mask lets the last few percent of each edge fade into the plate: the picture's
+          // own ink comes out of the WebP one shade off the page's, which would show as a line
+          className="absolute inset-y-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2 [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_9%,black_91%,transparent),linear-gradient(to_bottom,transparent,black_5%,black_95%,transparent)]"
         />
         <Leaders wide />
         <Leaders wide={false} />
