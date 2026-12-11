@@ -48,7 +48,7 @@ export function Pitch() {
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
-                <span className="relative grid size-16 place-items-center rounded-full bg-yolk text-ink shadow-lg transition-transform group-hover:scale-105 sm:size-20">
+                <span className="relative grid size-16 place-items-center rounded-full bg-yolk text-ink transition-colors duration-200 group-hover:bg-yolk-hover sm:size-20">
                   <Play className="size-6 translate-x-0.5 fill-current sm:size-7" aria-hidden="true" />
                 </span>
                 <span className="sr-only">Play the pitch video</span>
