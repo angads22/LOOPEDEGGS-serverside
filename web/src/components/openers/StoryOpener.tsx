@@ -43,7 +43,7 @@ function Tile({ t, order }: { t: Tile; order: number }) {
           className="pointer-events-none absolute inset-x-0 h-px bg-leaf-bright shadow-[0_0_10px_rgba(124,194,90,0.9)] animate-[scanline_1s_cubic-bezier(0.22,1,0.36,1)_both]"
         />
       </div>
-      <figcaption style={{ animationDelay: `${0.3 + order * 0.2 + 0.6}s` }} className="eyebrow mt-2 text-[0.66rem] text-ink-muted animate-[rise_0.6s_cubic-bezier(0.22,1,0.36,1)_both]">
+      <figcaption style={{ animationDelay: `${0.3 + order * 0.2 + 0.6}s` }} className="eyebrow mt-2 text-[0.7rem] text-ink-muted animate-[rise_0.6s_cubic-bezier(0.22,1,0.36,1)_both]">
         {t.caption}
       </figcaption>
     </figure>

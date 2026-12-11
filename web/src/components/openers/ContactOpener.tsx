@@ -59,7 +59,7 @@ export function ContactOpener() {
               <li key={f.name} style={{ animationDelay: `${0.3 + i * 0.15}s` }} className="animate-[rise_0.7s_cubic-bezier(0.22,1,0.36,1)_both]">
                 <img src={f.image} alt={f.name} width={320} height={320} loading="eager" decoding="async" className="aspect-square w-full rounded-xl border border-white/10 object-cover" />
                 <p className="mt-3 min-h-10 text-sm font-semibold text-on-ink sm:min-h-12 sm:text-base">{f.name}</p>
-                <p className="eyebrow mt-1 text-[0.62rem] text-leaf-bright">{f.designation}</p>
+                <p className="eyebrow mt-1 text-[0.7rem] text-leaf-bright">{f.designation}</p>
               </li>
             ))}
           </ul>
