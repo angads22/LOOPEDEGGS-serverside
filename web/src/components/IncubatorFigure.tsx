@@ -88,7 +88,7 @@ export function IncubatorFigure({ fig }: { fig: string }) {
       </div>
       <ol className="eyebrow grid border-t border-white/10 px-5 py-1 sm:grid-cols-2 sm:gap-x-8 lg:hidden">
         {parts.map((p) => (
-          <li key={p.n} className="flex gap-3 border-b border-white/10 py-2.5 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0">
+          <li key={p.n} className="flex gap-3 border-b border-white/10 py-2.5 last:border-b-0">
             <span className="text-leaf-bright">{p.n}</span>
             {p.label}
           </li>
