@@ -3,27 +3,40 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { Reveal } from "@/components/Reveal"
 import { SectionHeader } from "@/components/SectionHeader"
-import { cn } from "@/lib/utils"
+import status from "@/assets/eggos/status-780.webp"
+import outputs from "@/assets/eggos/outputs-780.webp"
+import camera from "@/assets/eggos/camera-780.webp"
 
 // A faint grid of dots that leans away from the cursor (React Bits DotGrid, WebGL2).
 // Loaded after mount and only on screens with a mouse; it's decoration, so phones skip it,
 // and if it fails to load the section simply goes without (ErrorBoundary).
 const DotGrid = lazy(() => import("@/components/ui/dot-grid"))
 
-// Sample data for the preview (labelled as such in the UI): no performance claims
-const stats = [
-  { value: "3", label: "Incubators" },
-  { value: "247", label: "Eggs in progress" },
-  { value: "02:14", label: "Next candling" },
+// Real screens of eggOS 0.2.0, the incubator's own page, at phone size (390 x 844, saved at
+// twice that). They were taken from a copy running on a computer with a simulated incubator
+// and camera, and the screens say so themselves ("Simulated"). Nothing here is drawn for
+// the website. To retake them: run eggOS with --dev, start a chicken hatch, and capture
+// Status (top, and scrolled to the readings) and Camera in the dark colour scheme.
+const screens = [
+  {
+    src: status,
+    fig: "Fig. 04",
+    caption: "Status: day and hatch ruler",
+    alt: "eggOS Status screen, marked Simulated: day 10 of a 21-day chicken hatch, a ruler of the days with candling on days 7, 14 and 18 and lockdown from day 18, then temperature 37.5 °C and humidity 50% against their targets",
+  },
+  {
+    src: outputs,
+    fig: "Fig. 05",
+    caption: "Status: readings and outputs",
+    alt: "eggOS Status screen, further down: ruled temperature and humidity scales with their targets, lamps for the heater, fan, humidifier and light, the next candling on day 14, and the controls",
+  },
+  {
+    src: camera,
+    fig: "Fig. 06",
+    caption: "Camera: candling photos",
+    alt: "eggOS Camera screen, marked Simulated: twelve eggs to pick from, Take photo and Candle all eggs, and recent candling photos, each with what the check made of it",
+  },
 ]
-
-const units = [
-  { name: "Barn Unit A", status: "Online", temp: "37.5°C", rh: "55% RH", eggs: "82 eggs", day: "Day 12", progress: 57 },
-  { name: "Coop Unit B", status: "Online", temp: "37.5°C", rh: "57% RH", eggs: "96 eggs", day: "Day 7", progress: 33 },
-  { name: "Storage Unit C", status: "Lockdown", temp: "37.8°C", rh: "65% RH", eggs: "69 eggs", day: "Day 19", progress: 90 },
-]
-
-const nav = ["Dashboard", "Incubators", "Analytics", "Alerts", "Settings"]
 
 export function Hub() {
   const [grid, setGrid] = useState(false)
@@ -50,71 +63,41 @@ export function Hub() {
         </ErrorBoundary>
       )}
       <div className="container-page">
-        <SectionHeader index="04" label="eggOS" title="Monitor every LifeLoop from one place" tone="ink">
-          eggOS connects all your incubators into a single real-time dashboard and app, accessible from anywhere.
+        <SectionHeader index="04" label="eggOS" title="eggOS runs on the incubator itself" tone="ink">
+          It opens on a phone, with or without Wi-Fi. Accounts are at{" "}
+          <a href="/hub" className="text-on-ink underline decoration-white/30 underline-offset-4 hover:decoration-leaf-bright">
+            loopedeggs.ca/hub
+          </a>
+          .
         </SectionHeader>
 
+        {/* phones: one screen at a time, the next one showing at the edge; from 768px all three in a row */}
         <Reveal className="mt-10 sm:mt-14">
-          <div
-            role="img"
-            aria-label="Illustration of the eggOS dashboard with sample data: three incubators, their temperature, humidity, egg count and cycle progress"
-            className="overflow-hidden rounded-2xl border border-white/10 bg-ink-2 print:break-inside-avoid"
+          <ul
+            aria-label="eggOS screens"
+            className="-mx-[clamp(1.25rem,4.5vw,2.5rem)] flex snap-x snap-mandatory scroll-px-[clamp(1.25rem,4.5vw,2.5rem)] gap-4 overflow-x-auto px-[clamp(1.25rem,4.5vw,2.5rem)] [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 lg:gap-10 print:break-inside-avoid [&::-webkit-scrollbar]:hidden"
           >
-            <div aria-hidden="true">
-              <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-                <div className="flex gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                </div>
-                <span className="eyebrow mx-auto text-[0.66rem] text-ink-muted">loopedeggs.ca/hub</span>
-                <span className="eyebrow rounded bg-white/[0.08] px-2 py-0.5 text-[0.6rem] text-on-ink">Sample data</span>
-              </div>
-              <div className="flex">
-                <div className="hidden w-44 shrink-0 border-r border-white/10 p-3 md:block">
-                  <p className="mb-3 px-3 font-mono text-[0.78rem] font-semibold tracking-tight text-leaf-bright">eggOS</p>
-                  {nav.map((item, i) => (
-                    <div key={item} className={cn("rounded-md px-3 py-2 text-sm", i === 0 ? "bg-white/[0.06] font-semibold text-on-ink" : "text-ink-muted")}>
-                      {item}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex-1 p-4 sm:p-6">
-                  <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10">
-                    {stats.map((s) => (
-                      <div key={s.label} className="flex flex-col bg-ink-2 p-3 sm:p-4">
-                        <p className="eyebrow text-[0.62rem] text-ink-muted">{s.label}</p>
-                        <p className="mt-auto pt-1 font-mono text-2xl text-on-ink sm:text-3xl">{s.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-4 grid gap-3 lg:grid-cols-3">
-                    {units.map((u) => (
-                      <div key={u.name} className="rounded-lg border border-white/10 p-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-on-ink">{u.name}</span>
-                          <span className={cn("eyebrow rounded px-1.5 py-0.5 text-[0.6rem]", u.status === "Lockdown" ? "bg-yolk text-ink" : "bg-leaf-bright/15 text-leaf-bright")}>
-                            {u.status}
-                          </span>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-ink-muted">
-                          <span>{u.temp}</span><span>{u.rh}</span><span>{u.eggs}</span><span>{u.day}</span>
-                        </div>
-                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
-                          <div
-                            style={{ width: `${u.progress}%` }}
-                            className={cn("h-full rounded-full", u.status === "Lockdown" ? "bg-yolk" : "bg-leaf-bright")}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+            {screens.map((s) => (
+              <li key={s.fig} className="w-[76%] max-w-[390px] shrink-0 snap-start md:w-auto md:max-w-none">
+                <figure>
+                  <img
+                    src={s.src}
+                    width={390}
+                    height={844}
+                    loading="lazy"
+                    decoding="async"
+                    alt={s.alt}
+                    className="block h-auto w-full rounded-[6px] border border-white/15"
+                  />
+                  <figcaption className="eyebrow mt-3 text-ink-muted">
+                    {s.fig} · {s.caption}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
         </Reveal>
-        <p className="eyebrow mt-5 text-ink-muted">Preview with sample data · full integration ships with LifeLoop V3</p>
+        <p className="eyebrow mt-8 border-t border-white/10 pt-5 text-ink-muted">Real eggOS screens, running on the simulator</p>
       </div>
     </section>
   )

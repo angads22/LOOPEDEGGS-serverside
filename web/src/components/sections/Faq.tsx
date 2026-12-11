@@ -33,7 +33,7 @@ const faqs: Faq[] = [
   },
   {
     q: "Can I check on my eggs from my phone?",
-    a: "Yes. eggOS, the LifeLoop dashboard and companion app, shows every incubator's temperature, humidity and progress, with real-time updates and alerts.",
+    a: "Yes. eggOS runs on the incubator itself and opens on a phone, with or without Wi-Fi. It shows the hatch day, the temperature and humidity, and the candling photos. Accounts are at loopedeggs.ca/hub.",
   },
   {
     q: "When can I get one?",

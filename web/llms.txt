@@ -10,14 +10,14 @@ LifeLoop won first place at the Ontario AgRobotics provincial finals (the first 
 - Automated dud removal: non-viable eggs are found and removed before rot can reach the healthy batch
 - Egg tracking: every egg is tracked individually through the cycle
 - Auto-turning at set intervals, and automatic management of the final lockdown phase
-- eggOS: the companion app and dashboard for monitoring incubators remotely
+- eggOS: the incubator's own software. It runs on the incubator itself and opens on a phone, with or without Wi-Fi; accounts are at https://loopedeggs.ca/hub
 - The chamber stays sealed for the whole 21-day chicken incubation cycle
 - Two promises: improve hatch rates and reduce labour
 
 ## Pages
 
 - [Home](https://loopedeggs.ca/): the hero, the pitch video, photos from the finals, and the waitlist
-- [The product](https://loopedeggs.ca/product): the problem, how LifeLoop works, the eggOS dashboard, and the FAQ
+- [The product](https://loopedeggs.ca/product): the problem, how LifeLoop works, eggOS (the incubator's own software), and the FAQ
 - [Our story](https://loopedeggs.ca/story): from a farm visit to first place in Ontario, and the team
 - [Get involved](https://loopedeggs.ca/contact): funding, advice, introductions, and the contact form
 - [Privacy Policy](https://loopedeggs.ca/privacy): what personal information the site collects and why
