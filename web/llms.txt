@@ -6,10 +6,10 @@ LifeLoop won first place at the Ontario AgRobotics provincial finals (the first 
 
 ## What LifeLoop does
 
-- Computer vision candling: built-in cameras check each egg's development on schedule, with zero chamber exposure
+- Computer vision candling: built-in cameras check each egg's development on schedule (days 7, 14 and 18 of a chicken hatch), with zero chamber exposure
 - Automated dud removal: non-viable eggs are found and removed before rot can reach the healthy batch
 - Egg tracking: every egg is tracked individually through the cycle
-- Auto-turning at set intervals, and automatic management of the final lockdown phase
+- Auto-turning at set intervals, and automatic management of the final lockdown phase (from day 18 of a chicken hatch)
 - eggOS: the incubator's own software. It runs on the incubator itself and opens on a phone, with or without Wi-Fi; accounts are at https://loopedeggs.ca/hub
 - The chamber stays sealed for the whole 21-day chicken incubation cycle
 - Two promises: improve hatch rates and reduce labour

@@ -4,8 +4,10 @@ import { SectionHeader } from "@/components/SectionHeader"
 
 type Faq = { q: string; a: string; source?: { name: string; url: string } }
 
-// Answers restate what the rest of the page says. The two general incubation facts cite a
-// university extension publication; nothing here states a number LifeLoop has not published.
+// Answers restate what the rest of the page says. The general incubation facts cite a
+// university extension publication; LifeLoop's own days (candling on 7, 14 and 18, lockdown
+// from 18) are the chicken settings in eggOS (eggos/profiles.py) and match the hatch ruler
+// in sections/HowItWorks.tsx. Nothing here states a number LifeLoop has not published.
 const faqs: Faq[] = [
   {
     q: "Do I ever have to open the incubator?",
@@ -25,7 +27,7 @@ const faqs: Faq[] = [
   },
   {
     q: "How long does it take to hatch chicken eggs?",
-    a: "About 21 days. Poultry extension guidance is to hold a forced-air incubator near 37.8 °C (100 °F), keep humidity around 58 to 60 percent for the first 18 days and raise it for the last three, turn the eggs at least three times a day until day 18, and candle at about day 7 and again around day 14 to pull eggs that have stopped developing. LifeLoop handles the temperature, humidity, turning and candling automatically, with the chamber shut.",
+    a: "About 21 days. Poultry extension guidance is to hold a forced-air incubator near 37.8 °C (100 °F), keep humidity around 58 to 60 percent for the first 18 days and raise it for the last three, and turn the eggs at least three times a day until day 18. LifeLoop handles the temperature, humidity and turning automatically, with the chamber shut. It candles on days 7, 14 and 18, and from day 18 (lockdown) it stops turning the eggs and raises the humidity for the hatch.",
     source: {
       name: "Mississippi State University Extension, Hatching Quality Chicks (P1182)",
       url: "https://extension.msstate.edu/publications/hatching-quality-chicks",

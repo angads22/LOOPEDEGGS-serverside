@@ -234,7 +234,7 @@
   .bg-ink, .bg-ink-2, .bg-primary, .bg-brand { background: #fff !important; }
   .bg-ink *, .bg-ink-2 *, .bg-primary *, .bg-brand *, #top * { color: #0f1a11 !important; border-color: #cfd6cc !important; }
   /* scroll effects leave inline opacity/transform behind; print everything at full strength */
-  #top *, .reveal-word, [data-day] { opacity: 1 !important; transform: none !important; }
+  #top *, .reveal-word { opacity: 1 !important; transform: none !important; }
   #top * { animation: none !important; clip-path: none !important; }
   section { padding-top: 10mm !important; padding-bottom: 10mm !important; break-inside: auto; }
   figure, li, dl > div, details, [data-print="keep"] { break-inside: avoid; }
