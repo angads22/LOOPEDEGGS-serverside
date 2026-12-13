@@ -30,7 +30,7 @@ export function Prototype() {
         <div className="lg:col-span-5">
           <SectionEyebrow index="01" label="The prototype" />
           <h2 className="mt-5 text-[clamp(2.1rem,4.2vw,3.4rem)]">Built, not just drawn</h2>
-          <p className="mt-5 max-w-md text-lg text-muted-foreground">The model above is a render. This is the working prototype.</p>
+          <p className="mt-5 max-w-md text-lg text-muted-foreground">The model above is a render. This is the prototype.</p>
           <ButtonLink href="/product" className="mt-8">
             See how it works
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

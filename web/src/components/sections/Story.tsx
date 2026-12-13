@@ -91,7 +91,7 @@ const data: TimelineEntry[] = [
     title: "First place, Ontario",
     highlight: true,
     content: (
-      <Entry shots={[{ src: photos.teamCard960, srcSet: srcSets.teamCard, w: 960, h: 720, alt: "The three founders outside Milton District High School with the first-place plaque and the prize cheque", caption: "Fig. 06 · Home with the plaque" }]}>
+      <Entry shots={[{ src: photos.teamCard960, srcSet: srcSets.teamCard, w: 960, h: 720, alt: "The three founders outside Milton District High School with the first-place plaque", caption: "Fig. 06 · Home with the plaque" }]}>
         LifeLoop won <strong>first place across Ontario</strong>, confirming what we'd started to sense: this had real
         startup potential.
       </Entry>
