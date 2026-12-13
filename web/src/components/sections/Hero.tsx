@@ -62,8 +62,9 @@ const rail = ["Sealed", "Candling", "Dud removal", "Hatch day"]
 const INTENT_EVENTS = ["scroll", "wheel", "pointerdown", "keydown", "touchstart"] as const
 const START_3D_AFTER_LOAD_MS = 4000
 // How long the 3D scene may take from its first build step to its first frame before the
-// still frames take over (this Pi, a slow machine, needs about 8 seconds on a wide screen)
-const SCENE_TIMEOUT_MS = 20000
+// still frames take over (this Pi, a slow machine, needs about 8 seconds on a wide screen
+// counted from the first tap, which includes fetching three.js; this counts from after that)
+const SCENE_TIMEOUT_MS = 12000
 
 function Chapter({ progress, range, children }: { progress: MotionValue<number>; range: number[]; children: ReactNode }) {
   const opacity = useTransform(progress, range, [0, 1, 1, 0])

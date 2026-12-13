@@ -12,7 +12,7 @@ are renders of the site's own model, made by the two scripts below.
 | A capable device | The live 3D model |
 | No GPU, or WebGL switched off | The still frames |
 | A device that drew the model below about 25 frames a second | The still frames, from then on (remembered for 30 days) |
-| A device where the model drew nothing in its first 20 seconds, or failed | The still frames |
+| A device where the model drew nothing in its first 12 seconds, or failed | The still frames |
 | Chrome reports 2 GB of memory or less | The still frames |
 | A slow or metered connection | The poster only: the frames are 1 to 2 MB |
 | Reduced motion | One still of the opened-up view (the model, or its frame) |
@@ -29,6 +29,22 @@ localStorage.setItem("lifeloop-weak-device", JSON.stringify({ weak: true, at: Da
 ```
 
 `localStorage.removeItem("lifeloop-weak-device")` brings the live model back.
+
+## How much smoother
+
+`scripts/hero-smoothness.mjs` scrolls the whole story at a steady pace on a phone-sized
+screen and times the frames the browser draws, with Chrome's CPU slowed down:
+
+```bash
+node scripts/hero-smoothness.mjs <dir-with-playwright-core> http://127.0.0.1:8094/ 1 4 6
+```
+
+On the Pi that serves the site (December 2026), the still frames held 60 frames a second
+at every setting and were on screen 1 to 2 seconds after the first tap. The live model
+averaged about 30 a second at full speed with stutters, 20 with the CPU slowed 4x and 15
+at 6x, appeared after 4 to 5 seconds, and handed over to the frames during each run. The
+Pi's GPU is weak, so its live numbers say little about a good phone; the frames' numbers
+are what a weak device gets.
 
 ## Rendering the frames again
 
