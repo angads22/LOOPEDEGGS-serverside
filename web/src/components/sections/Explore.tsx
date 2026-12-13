@@ -4,14 +4,15 @@ import { Reveal } from "@/components/Reveal"
 import { SectionHeader } from "@/components/SectionHeader"
 import { photos, srcSets } from "@/lib/photos"
 
-// One entry per page; the titles match each page's own heading. Each has one real photo.
+// One entry per page; the titles match each page's own heading. Each has one real photo
+// (the product's is a close-up, since the whole prototype is the page's first photo).
 const destinations = [
   {
     href: "/product",
     eyebrow: "The product",
     title: "Built to stay shut for 21 days",
     text: "The problem, the solution, how it works, and eggOS.",
-    photo: { src: photos.product800, srcSet: srcSets.product, w: 800, h: 640, alt: "The current LifeLoop prototype on a workbench" },
+    photo: { src: photos.detailTray760, srcSet: srcSets.detailTray, w: 760, h: 570, alt: "The prototype's egg tray, seen through its clear dome" },
   },
   {
     href: "/story",
@@ -34,7 +35,7 @@ export function Explore() {
   return (
     <section id="explore" className="border-t py-16 sm:py-24 lg:py-32">
       <div className="container-page">
-        <SectionHeader index="03" label="Explore" title="Go deeper" />
+        <SectionHeader index="04" label="Explore" title="Go deeper" />
         <Reveal className="mt-10 grid gap-x-8 gap-y-12 sm:mt-14 md:grid-cols-3">
           {destinations.map((d) => (
             <a key={d.href} href={d.href} className="group grid content-start">

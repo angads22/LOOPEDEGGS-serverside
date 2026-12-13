@@ -22,8 +22,8 @@ export function Problem() {
             <figure>
               <img
                 src={photos.candling640}
-                width={360}
-                height={640}
+                width={640}
+                height={1132}
                 loading="lazy"
                 decoding="async"
                 alt="Testing an egg candler by hand next to the incubator"

@@ -20,7 +20,7 @@ export function Pitch() {
   return (
     <section id="pitch" className="py-16 sm:py-24 lg:py-32">
       <div className="container-page">
-        <SectionHeader index="01" label="The pitch" title="Watch the pitch">
+        <SectionHeader index="02" label="The pitch" title="Watch the pitch">
           The problem, the product, and where LifeLoop goes next, straight from the team.
         </SectionHeader>
         <Reveal className="mt-10 overflow-hidden rounded-2xl border bg-ink sm:mt-14 print:hidden">

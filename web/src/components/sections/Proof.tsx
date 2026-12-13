@@ -27,7 +27,7 @@ export function Proof() {
   return (
     <section id="proof" className="border-t bg-surface py-16 sm:py-24 lg:py-32">
       <div className="container-page">
-        <SectionHeader index="02" label="Proof" title="First place in Ontario, provisional patent filed" layout="stack">
+        <SectionHeader index="03" label="Proof" title="First place in Ontario, provisional patent filed" layout="stack">
           The award, the filing receipt and the news coverage.
         </SectionHeader>
 
@@ -44,7 +44,7 @@ export function Proof() {
               decoding="async"
               className="aspect-[16/10] w-full rounded-xl border object-cover lg:aspect-[4/3]"
             />
-            <figcaption className="eyebrow mt-3 text-muted-foreground">Fig. 02 · First place, Ontario</figcaption>
+            <figcaption className="eyebrow mt-3 text-muted-foreground">Fig. 03 · First place, Ontario</figcaption>
           </figure>
 
           <div className="grid content-between gap-10 lg:col-span-5">
@@ -78,7 +78,7 @@ export function Proof() {
                 alt="USPTO filing receipt for the LifeLoop provisional patent"
                 className="w-full rounded-md border"
               />
-              <figcaption className="eyebrow mt-3 text-muted-foreground">Fig. 03 · Provisional patent filed</figcaption>
+              <figcaption className="eyebrow mt-3 text-muted-foreground">Fig. 04 · Provisional patent filed</figcaption>
             </figure>
           </div>
         </Reveal>
