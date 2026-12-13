@@ -15,7 +15,7 @@ import { ButtonLink } from "@/components/Button"
 import { CtaGlare } from "@/components/CtaGlare"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import DecryptedText from "@/components/ui/decrypted-text"
-import { hasWebGL, SIDE_QUERY, slowConnection, whenStill } from "@/components/hero/env"
+import { hasWebGL, noteWeakDevice, SIDE_QUERY, slowConnection, weakDevice, whenStill } from "@/components/hero/env"
 import { scanOf, stageOf, type Stage } from "@/components/hero/timeline"
 import poster from "@/assets/hero-poster.webp"
 import heroSequence from "@/hero-sequence.json"
@@ -24,11 +24,10 @@ import { cn } from "@/lib/utils"
 // three.js is heavy: load the 3D scene in its own chunk so the headline paints first
 const loadCanvas = () => import("@/components/hero/IncubatorCanvas")
 const IncubatorCanvas = lazy(loadCanvas)
-// When AI footage has been turned into frames (scripts/make-hero-sequence.sh), the hero
-// plays that image sequence instead of the live 3D model.
+// The same story as still frames of the model (scripts/hero-frames.mjs), for devices the
+// live scene is too much for: no GPU, or one that draws it too slowly. See HERO-SEQUENCE.md.
 const SequenceCanvas = lazy(() => import("@/components/hero/SequenceCanvas"))
 const HAS_SEQUENCE = heroSequence.frames > 0
-const SEQUENCE_POSTER = `${heroSequence.base}/d/0001.webp`
 const chapters = [
   {
     range: [0.17, 0.22, 0.34, 0.39],
@@ -62,6 +61,9 @@ const rail = ["Sealed", "Candling", "Dud removal", "Hatch day"]
 // The 3D scene starts on the first sign the visitor is exploring, or this long after load
 const INTENT_EVENTS = ["scroll", "wheel", "pointerdown", "keydown", "touchstart"] as const
 const START_3D_AFTER_LOAD_MS = 4000
+// How long the 3D scene may take from its first build step to its first frame before the
+// still frames take over (this Pi, a slow machine, needs about 8 seconds on a wide screen)
+const SCENE_TIMEOUT_MS = 20000
 
 function Chapter({ progress, range, children }: { progress: MotionValue<number>; range: number[]; children: ReactNode }) {
   const opacity = useTransform(progress, range, [0, 1, 1, 0])
@@ -75,21 +77,17 @@ function Chapter({ progress, range, children }: { progress: MotionValue<number>;
   )
 }
 
-/** Still render of the 3D model: shown while three.js loads, and if WebGL is unavailable. */
+/** Still render of the 3D model: the first thing drawn, and what stays for visitors who get
+ *  neither the live scene nor its still frames (a slow connection, or no JavaScript). */
 function Poster() {
-  return HAS_SEQUENCE ? (
-    <img
-      src={SEQUENCE_POSTER}
-      srcSet={`${heroSequence.base}/m/0001.webp ${heroSequence.mobile.w}w, ${SEQUENCE_POSTER} ${heroSequence.desktop.w}w`}
-      sizes="(min-width: 1024px) 62vw, 100vw"
-      width={heroSequence.desktop.w}
-      height={heroSequence.desktop.h}
-      alt=""
-      className="h-full w-full object-contain"
-    />
-  ) : (
-    <img src={poster} width={1092} height={1100} alt="" fetchPriority="high" className="hero-poster" />
-  )
+  return <img src={poster} width={1092} height={1100} alt="" fetchPriority="high" className="hero-poster" />
+}
+
+/** Runs `run` once when it is put on the page: the 3D scene's error boundary shows this in the scene's place */
+function OnMount({ run }: { run: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(run, [])
+  return null
 }
 
 type HeroProps = {
@@ -114,14 +112,26 @@ export function Hero({
   const prefersReduced = useReducedMotion()
   const [mounted, setMounted] = useState(false)
   const [webgl, setWebgl] = useState(false)
-  // the 3D scene's first frame is on screen, so the poster over it can fade out
+  // the story's still frames are wanted instead: there is no GPU, or the device is a weak one
+  const [frames, setFrames] = useState(false)
+  // a frame is on screen, so the live scene over it (if it had started) can go
+  const [framesUp, setFramesUp] = useState(false)
+  // the 3D scene's first frame (or a still frame) is on screen, so the poster over it can fade out
   const [shown, setShown] = useState(false)
+  // scripts/hero-frames.mjs renders the story to still frames: it pins the model's pose with this event
+  const [pose, setPose] = useState<number>()
+  useEffect(() => {
+    const on = (e: Event) => setPose((e as CustomEvent<number>).detail)
+    window.addEventListener("hero-pose", on)
+    return () => window.removeEventListener("hero-pose", on)
+  }, [])
   useEffect(() => {
     setMounted(true)
     // Fetch the 3D scene when the visitor first scrolls, taps or types, or a few seconds
     // after the page has loaded. Until then the poster (a still of the same model) shows,
     // so nothing visibly changes, and the page answers taps without three.js competing.
-    // Visitors on a slow connection keep the poster.
+    // Visitors on a slow connection keep the poster. A device with no GPU, or one that drew
+    // the scene too slowly before, gets the story's still frames instead of the scene.
     const idle = "requestIdleCallback" in window
     let started = false
     let timer = 0
@@ -130,7 +140,12 @@ export function Hero({
       if (started) return
       started = true
       stop()
-      const check = () => setWebgl(!HAS_SEQUENCE && !slowConnection() && hasWebGL())
+      const check = () => {
+        if (slowConnection()) return
+        const gpu = hasWebGL()
+        if (HAS_SEQUENCE && (!gpu || weakDevice())) setFrames(true)
+        else setWebgl(gpu)
+      }
       id = idle ? window.requestIdleCallback(check, { timeout: 300 }) : window.setTimeout(check, 50)
     }
     const onLoad = () => {
@@ -153,6 +168,8 @@ export function Hero({
     }
   }, [])
   const reduce = mounted && !!prefersReduced
+  // the one pose a still hero shows: the opened-up view for reduced motion, or the frame being captured
+  const fixed = reduce ? 0.28 : pose
   // phones render the 3D scene at a lower resolution
   const [lite, setLite] = useState(false)
   // side-by-side layout (the `side` variant in index.css), where the canvas runs under the navbar
@@ -171,7 +188,7 @@ export function Hero({
   // while the hero is on screen and the page isn't scrolling (whenStill in hero/env.ts)
   const [build, setBuild] = useState(false)
   useEffect(() => {
-    if (HAS_SEQUENCE || !webgl || build) return
+    if (!webgl || build) return
     let live = true
     const chunk = loadCanvas()
     // (if the chunk fails to download, the poster stays)
@@ -185,6 +202,22 @@ export function Hero({
   // Phones scroll in quick flicks with no Lenis smoothing in front, so the story follows
   // the finger a little more closely there
   const progress = useSpring(scrollYProgress, lite ? { stiffness: 160, damping: 30, restDelta: 0.0005 } : { stiffness: 120, damping: 28, restDelta: 0.0005 })
+
+  // The live scene measured itself as too slow for this device (hero/IncubatorCanvas.tsx):
+  // remember that, and bring in the still frames. The scene stays until the first one is up.
+  const onSlow = () => {
+    noteWeakDevice()
+    if (HAS_SEQUENCE) setFrames(true)
+  }
+
+  // A scene that has drawn nothing this long after it began to build, with the hero on
+  // screen the whole time, is taking too long on this device: the same verdict.
+  useEffect(() => {
+    if (!HAS_SEQUENCE || !build || shown || frames || !inView) return
+    const timer = window.setTimeout(onSlow, SCENE_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [build, shown, frames, inView])
 
   const [stage, setStage] = useState<Stage>(0)
   const [scan, setScan] = useState(-1)
@@ -226,40 +259,46 @@ export function Hero({
 
         {/* the incubator */}
         <div aria-hidden="true" className="relative mt-16 min-h-0 flex-1 side:absolute side:inset-y-0 side:right-0 side:mt-0 side:w-[62%]">
-          {HAS_SEQUENCE ? (
-            mounted ? (
-              <Suspense fallback={<Poster />}>
-                <SequenceCanvas progress={progress} staticPose={reduce ? 0.28 : undefined} />
+          {/* the still frames, under the live scene: in the poster's own box, so they sit
+              exactly where the poster does */}
+          {frames && (
+            <div className="hero-poster-box pointer-events-none absolute inset-0">
+              <Suspense fallback={null}>
+                <SequenceCanvas
+                  progress={progress}
+                  staticPose={fixed}
+                  small={lite}
+                  onShown={() => {
+                    setFramesUp(true)
+                    setShown(true)
+                  }}
+                />
               </Suspense>
-            ) : (
-              <Poster />
-            )
-          ) : (
-            <>
-              {/* if the 3D scene fails, nothing is drawn here and the poster below stays up */}
-              {build && (
-                <ErrorBoundary>
-                <Suspense fallback={null}>
-                  <IncubatorCanvas
-                    progress={progress}
-                    active={inView}
-                    staticPose={reduce ? 0.28 : undefined}
-                    stage={stage}
-                    scan={scan}
-                    lite={lite}
-                    side={side}
-                    topInset={side ? 64 : 0}
-                    onShown={() => setShown(true)}
-                  />
-                </Suspense>
-                </ErrorBoundary>
-              )}
-              {/* over the canvas until the scene has drawn its first frame, then it fades out */}
-              <div className={cn("hero-poster-box pointer-events-none absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none", shown && "opacity-0")}>
-                <Poster />
-              </div>
-            </>
+            </div>
           )}
+          {/* if the 3D scene fails (no WebGL context after all, say), the still frames take its place */}
+          {build && !(frames && framesUp) && (
+            <ErrorBoundary fallback={HAS_SEQUENCE ? <OnMount run={() => setFrames(true)} /> : undefined}>
+              <Suspense fallback={null}>
+                <IncubatorCanvas
+                  progress={progress}
+                  active={inView}
+                  staticPose={fixed}
+                  stage={pose != null ? stageOf(pose) : stage}
+                  scan={pose != null ? scanOf(pose) : scan}
+                  lite={lite}
+                  side={side}
+                  topInset={side ? 64 : 0}
+                  onShown={() => setShown(true)}
+                  onSlow={onSlow}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+          {/* over the canvas until the scene has drawn its first frame, then it fades out */}
+          <div className={cn("hero-poster-box pointer-events-none absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none", shown && "opacity-0")}>
+            <Poster />
+          </div>
         </div>
 
         {/* copy */}

@@ -6,7 +6,7 @@ import type { MotionValue } from "motion/react"
 import { IncubatorModel, prepareModel } from "./IncubatorModel"
 import { nextTask, noteDownload } from "./env"
 import { backdropTexture, contactShadowTexture, haloTexture, softboxTexture } from "./textures"
-import { clamp01, lerp, liftOf, smoothstep, type Stage } from "./timeline"
+import { clamp01, lerp, liftOf, phoneBack, smoothstep, type Stage } from "./timeline"
 
 // The canvas is opaque. On a see-through canvas three.js draws what the clear dome
 // transmits over a white half-transparent backdrop, which made the dome look frosted
@@ -71,7 +71,7 @@ function CameraRig({ progress, staticPose, topInset }: { progress: MotionValue<n
       // canvas, so move in close while the incubator is shut and pull back as it opens
       // up, aiming a touch lower so the base and its floor shadow stay inside the canvas
       // (the page continues right under it, and a cut-off base reads as a seam).
-      back = Math.max((1.05 / aspect) * ZOOM_PHONE, lerp(0.67, 0.98, liftOf(p)))
+      back = Math.max((1.05 / aspect) * ZOOM_PHONE, phoneBack(p))
       drop = 0.1
     } else {
       back = Math.max(1, 1.05 / aspect)
@@ -97,13 +97,24 @@ function CameraRig({ progress, staticPose, topInset }: { progress: MotionValue<n
   return null
 }
 
+// A device that draws the scroll story below about 25 frames a second is better off with
+// the story's still frames. Judged on frames drawn back to back while the page scrolls:
+// the median gap of WATCH_FRAMES of them, twice in a row, after the first WARM_FRAMES
+// (shaders and textures are still settling in then).
+const SLOW_FRAME_MS = 40
+const WATCH_FRAMES = 40
+const WARM_FRAMES = 20
+
 /** Draw frames only while something moves: the idle float under the opening headline
  *  (at about 30 a second), and for a moment after each scroll change while the camera,
- *  beam and glow lerps settle. Parked mid-story, or scrolled past, the canvas draws nothing. */
-function RenderWhileMoving({ progress, enabled }: { progress: MotionValue<number>; enabled: boolean }) {
+ *  beam and glow lerps settle. Parked mid-story, or scrolled past, the canvas draws nothing.
+ *  It also times the frames it draws while scrolling, and calls `onSlow` once if the
+ *  device can't keep up (see SLOW_FRAME_MS). */
+function RenderWhileMoving({ progress, enabled, onSlow }: { progress: MotionValue<number>; enabled: boolean; onSlow?: () => void }) {
   const invalidate = useThree((s) => s.invalidate)
   const busyUntil = useRef(0)
   const floatTimer = useRef(0)
+  const watch = useRef({ last: 0, busy: false, warm: WARM_FRAMES, gaps: [] as number[], slow: 0, good: 0, done: false })
   useEffect(() => () => window.clearTimeout(floatTimer.current), [])
   useEffect(() => {
     if (!enabled) return
@@ -116,7 +127,32 @@ function RenderWhileMoving({ progress, enabled }: { progress: MotionValue<number
   }, [progress, enabled, invalidate])
   useFrame(() => {
     if (!enabled) return
-    if (performance.now() < busyUntil.current) invalidate()
+    const now = performance.now()
+    const busy = now < busyUntil.current
+    const w = watch.current
+    // Only a frame that follows another scroll frame says how fast the device draws: the
+    // idle float is paced on purpose, and a parked canvas draws nothing. A gap of a
+    // quarter second or more is a hidden tab or a one-off stall, not the frame rate.
+    if (onSlow && !w.done && busy && w.busy && now - w.last < 250) {
+      if (w.warm > 0) w.warm--
+      else if (w.gaps.push(now - w.last) >= WATCH_FRAMES) {
+        const median = w.gaps.sort((a, b) => a - b)[WATCH_FRAMES >> 1]
+        w.gaps = []
+        if (median > SLOW_FRAME_MS) {
+          w.good = 0
+          if (++w.slow >= 2) {
+            w.done = true
+            onSlow()
+          }
+        } else {
+          w.slow = 0
+          if (++w.good >= 3) w.done = true // fast enough: stop measuring
+        }
+      }
+    }
+    w.last = now
+    w.busy = busy
+    if (busy) invalidate()
     else if (progress.get() < 0.13) {
       window.clearTimeout(floatTimer.current)
       floatTimer.current = window.setTimeout(invalidate, FLOAT_FRAME_MS)
@@ -401,6 +437,7 @@ export default function IncubatorCanvas({
   side = false,
   topInset = 0,
   onShown,
+  onSlow,
 }: {
   progress: MotionValue<number>
   active: boolean
@@ -415,6 +452,8 @@ export default function IncubatorCanvas({
   topInset?: number
   /** called once the scene's first frame is on screen */
   onShown?: () => void
+  /** called once if the device draws the scroll story too slowly (see RenderWhileMoving) */
+  onSlow?: () => void
 }) {
   const shadowSize = 1024
   // nothing is drawn until every shader is compiled (see Warmup)
@@ -457,7 +496,7 @@ export default function IncubatorCanvas({
         gl.debug.checkShaderErrors = import.meta.env.DEV
       }}
     >
-      <RenderWhileMoving progress={progress} enabled={ready && staticPose == null && active} />
+      <RenderWhileMoving progress={progress} enabled={ready && staticPose == null && active} onSlow={onSlow} />
       <CameraRig progress={progress} staticPose={staticPose} topInset={topInset} />
       <Backdrop side={side} />
       {/* a pale sky and dark ground: neutral fill, so shadows fall towards grey, not pure green */}

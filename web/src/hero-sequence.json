@@ -1,7 +1,12 @@
 {
-  "base": "",
-  "frames": 0,
-  "clipStarts": [],
-  "desktop": { "w": 1280, "h": 720 },
-  "mobile": { "w": 720, "h": 405 }
+  "base": "/seq/hero-38576019ef",
+  "frames": 97,
+  "large": {
+    "w": 1092,
+    "h": 1100
+  },
+  "small": {
+    "w": 720,
+    "h": 725
+  }
 }

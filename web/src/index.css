@@ -142,11 +142,18 @@
   height: auto;
   width: 100%;
   width: min(100cqw, 105cqh);
+  /* The picture carries its own patch of the page's ink and floor light, a shade off the
+     real thing, so its last few percent fade out and the page shows through instead of an
+     edge. The top fades least: the lifted lid comes close to it. */
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 3%, #000 93%, transparent);
+  mask-composite: intersect;
 }
 /* phones: the camera moves in until the incubator fills about three quarters of the
    width, aiming a little low */
 @container (width < 640px) {
-  .hero-poster { width: min(135.1cqw, 156.7cqh); translate: -50% -51.5%; }
+  /* 105cqh / 0.67 = 156.7cqh with the incubator shut. The story's still frames
+     (hero/SequenceCanvas.tsx) set --hero-back as it opens up and the camera backs off. */
+  .hero-poster { width: min(135.1cqw, calc(105cqh / var(--hero-back, 0.67))); translate: -50% -51.5%; }
 }
 /* side by side: short screens back off so the lid clears the navbar */
 @media (min-width: 64rem), (orientation: landscape) and (max-height: 32rem) {

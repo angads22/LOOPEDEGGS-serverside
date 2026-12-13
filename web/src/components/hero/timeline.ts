@@ -32,3 +32,9 @@ export const scanOf = (p: number) => {
 
 /** How far the lid/dome are lifted (0 closed, 1 fully exploded). */
 export const liftOf = (p: number) => smoothstep(T.open[0], T.open[1], p) * (1 - smoothstep(T.close[0], T.close[1], p))
+
+/** Phones: how far the camera stands back, from the incubator shut to opened up (1 is the
+ *  desktop distance). The live camera (IncubatorCanvas) and the frame player (SequenceCanvas,
+ *  through --hero-back in index.css) both read it, so the two frame the model alike. */
+export const PHONE_BACK = [0.67, 0.98] as const
+export const phoneBack = (p: number) => lerp(PHONE_BACK[0], PHONE_BACK[1], liftOf(p))

@@ -76,6 +76,33 @@ export function noteDownload(url: string) {
   if (rate !== undefined) remember(rate < SLOW_BYTES_PER_MS)
 }
 
+// A device the live 3D model drew too slowly on, kept a month: its next visits go straight
+// to the story's still frames (hero/SequenceCanvas.tsx) and never fetch three.js
+const WEAK_KEY = "lifeloop-weak-device"
+const WEAK_MS = 30 * 24 * 60 * 60 * 1000
+
+/** A device better served by the still frames than the live model: one that drew the model
+ *  too slowly before (see noteWeakDevice), or that Chrome says has 2 GB of memory or less. */
+export function weakDevice() {
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  if (memory !== undefined && memory <= 2) return true
+  try {
+    const v = JSON.parse(localStorage.getItem(WEAK_KEY) ?? "null")
+    return v?.weak === true && Date.now() - v.at < WEAK_MS
+  } catch {
+    return false
+  }
+}
+
+/** The live model ran too slowly here (IncubatorCanvas measured it while it was scrolled) */
+export function noteWeakDevice() {
+  try {
+    localStorage.setItem(WEAK_KEY, JSON.stringify({ weak: true, at: Date.now() }))
+  } catch {
+    // storage blocked: this visit still switches to the frames
+  }
+}
+
 // When the page last scrolled, and how long it must then be still before the 3D scene's next build step
 let lastScroll = -Infinity
 const STILL_MS = 250
